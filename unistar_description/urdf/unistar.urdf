@@ -1,0 +1,601 @@
+<?xml version="1.0"?>
+<!-- generated from urdf/unistar.urdf.xacro (all xacro args at defaults) -->
+<robot name="unistar">
+  <material name="coral"><color rgba="0.85 0.35 0.19 1"/></material>
+  <material name="sand"><color rgba="0.87 0.80 0.66 1"/></material>
+  <material name="black"><color rgba="0.13 0.13 0.14 1"/></material>
+  <material name="charcoal"><color rgba="0.22 0.22 0.24 1"/></material>
+  <material name="teal"><color rgba="0.11 0.62 0.46 1"/></material>
+  <material name="electronics"><color rgba="0.30 0.45 0.40 1"/></material>
+  <link name="base_link"/>
+  <joint name="body_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="body"/>
+  </joint>
+  <link name="body">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/body_shell_and_plates.stl"/></geometry>
+      <material name="coral"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/body_lid.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/body_frame.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/body_battery_door.stl"/></geometry>
+      <material name="charcoal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/body_electronics.stl"/></geometry>
+      <material name="electronics"/>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.067" length="0.036"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.021"/>
+      <geometry><cylinder radius="0.044" length="0.010"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00122 -0.00165 0.00162"/>
+      <mass value="0.41877"/>
+      <inertia ixx="5.0027e-04" iyy="3.5516e-04" izz="7.4457e-04" ixy="1.4612e-05" ixz="5.057e-06" iyz="5.3307e-07"/>
+    </inertial>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="body"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 -0.0105"/>
+  </joint>
+  <link name="imu_link"/>
+  <joint name="dock_joint" type="fixed">
+    <parent link="body"/>
+    <child link="dock_link"/>
+    <origin xyz="0 0 0.026"/>
+  </joint>
+  <link name="dock_link"/>
+  <joint name="yaw_1" type="revolute">
+    <parent link="body"/>
+    <child link="hip_1"/>
+    <origin xyz="0.05986725758374611 0.04349610866964301 0" rpy="0 0 0.6283185307179586"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.2915436464758039" upper="1.2915436464758039" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="hip_1">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_bracket.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motors.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <collision>
+      <origin xyz="0.0265 0 0"/>
+      <geometry><box size="0.0725 0.029 0.029"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.02638 -0.00014 -0.00014"/>
+      <mass value="0.04706"/>
+      <inertia ixx="4.8301e-06" iyy="2.2026e-05" izz="2.1934e-05" ixy="1.5659e-08" ixz="-2.348e-07" iyz="9.7369e-10"/>
+    </inertial>
+  </link>
+  <joint name="pitch_1" type="revolute">
+    <parent link="hip_1"/>
+    <child link="thigh_1"/>
+    <origin xyz="0.037 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.9198621771937625" upper="2.0943951023931953" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="thigh_1">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_link.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.030 0 0"/>
+      <geometry><box size="0.079 0.029 0.027"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04195 -0.00021 0.00003"/>
+      <mass value="0.03224"/>
+      <inertia ixx="4.5595e-06" iyy="1.2328e-05" izz="1.4362e-05" ixy="-4.2379e-08" ixz="1.2847e-08" iyz="-2.0889e-10"/>
+    </inertial>
+  </link>
+  <joint name="knee_1" type="revolute">
+    <parent link="thigh_1"/>
+    <child link="shin_1"/>
+    <origin xyz="0.044 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.7453292519943295" upper="1.7453292519943295" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="shin_1">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_fork.stl"/></geometry>
+      <material name="coral"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot.stl"/></geometry>
+      <material name="charcoal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot_pads.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.036 0 0" rpy="0 1.5707963267948966 0"/>
+      <geometry><cylinder radius="0.008" length="0.048"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.069 0 0"/>
+      <geometry><box size="0.006 0.052 0.060"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04077 0 0.00218"/>
+      <mass value="0.01716"/>
+      <inertia ixx="4.757e-06" iyy="1.3565e-05" izz="1.432e-05" ixy="0" ixz="-5.6264e-08" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="sole_joint_1" type="fixed">
+    <parent link="shin_1"/>
+    <child link="sole_1"/>
+    <origin xyz="0.072 0 0" rpy="0 1.5707963267948966 0"/>
+  </joint>
+  <link name="sole_1"/>
+  <joint name="yaw_2" type="revolute">
+    <parent link="body"/>
+    <child link="hip_2"/>
+    <origin xyz="-0.022867257583746102 0.07037818220584137 0" rpy="0 0 1.8849555921538759"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.2915436464758039" upper="1.2915436464758039" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="hip_2">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_bracket.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motors.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <collision>
+      <origin xyz="0.0265 0 0"/>
+      <geometry><box size="0.0725 0.029 0.029"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.02638 -0.00014 -0.00014"/>
+      <mass value="0.04706"/>
+      <inertia ixx="4.8301e-06" iyy="2.2026e-05" izz="2.1934e-05" ixy="1.5659e-08" ixz="-2.348e-07" iyz="9.7369e-10"/>
+    </inertial>
+  </link>
+  <joint name="pitch_2" type="revolute">
+    <parent link="hip_2"/>
+    <child link="thigh_2"/>
+    <origin xyz="0.037 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.9198621771937625" upper="2.0943951023931953" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="thigh_2">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_link.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.030 0 0"/>
+      <geometry><box size="0.079 0.029 0.027"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04195 -0.00021 0.00003"/>
+      <mass value="0.03224"/>
+      <inertia ixx="4.5595e-06" iyy="1.2328e-05" izz="1.4362e-05" ixy="-4.2379e-08" ixz="1.2847e-08" iyz="-2.0889e-10"/>
+    </inertial>
+  </link>
+  <joint name="knee_2" type="revolute">
+    <parent link="thigh_2"/>
+    <child link="shin_2"/>
+    <origin xyz="0.044 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.7453292519943295" upper="1.7453292519943295" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="shin_2">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_fork.stl"/></geometry>
+      <material name="coral"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot.stl"/></geometry>
+      <material name="charcoal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot_pads.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.036 0 0" rpy="0 1.5707963267948966 0"/>
+      <geometry><cylinder radius="0.008" length="0.048"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.069 0 0"/>
+      <geometry><box size="0.006 0.052 0.060"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04077 0 0.00218"/>
+      <mass value="0.01716"/>
+      <inertia ixx="4.757e-06" iyy="1.3565e-05" izz="1.432e-05" ixy="0" ixz="-5.6264e-08" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="sole_joint_2" type="fixed">
+    <parent link="shin_2"/>
+    <child link="sole_2"/>
+    <origin xyz="0.072 0 0" rpy="0 1.5707963267948966 0"/>
+  </joint>
+  <link name="sole_2"/>
+  <joint name="yaw_3" type="revolute">
+    <parent link="body"/>
+    <child link="hip_3"/>
+    <origin xyz="-0.074 9.062386313690414e-18 0" rpy="0 0 3.141592653589793"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.2915436464758039" upper="1.2915436464758039" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="hip_3">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_bracket.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motors.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <collision>
+      <origin xyz="0.0265 0 0"/>
+      <geometry><box size="0.0725 0.029 0.029"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.02638 -0.00014 -0.00014"/>
+      <mass value="0.04706"/>
+      <inertia ixx="4.8301e-06" iyy="2.2026e-05" izz="2.1934e-05" ixy="1.5659e-08" ixz="-2.348e-07" iyz="9.7369e-10"/>
+    </inertial>
+  </link>
+  <joint name="pitch_3" type="revolute">
+    <parent link="hip_3"/>
+    <child link="thigh_3"/>
+    <origin xyz="0.037 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.9198621771937625" upper="2.0943951023931953" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="thigh_3">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_link.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.030 0 0"/>
+      <geometry><box size="0.079 0.029 0.027"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04195 -0.00021 0.00003"/>
+      <mass value="0.03224"/>
+      <inertia ixx="4.5595e-06" iyy="1.2328e-05" izz="1.4362e-05" ixy="-4.2379e-08" ixz="1.2847e-08" iyz="-2.0889e-10"/>
+    </inertial>
+  </link>
+  <joint name="knee_3" type="revolute">
+    <parent link="thigh_3"/>
+    <child link="shin_3"/>
+    <origin xyz="0.044 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.7453292519943295" upper="1.7453292519943295" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="shin_3">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_fork.stl"/></geometry>
+      <material name="coral"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot.stl"/></geometry>
+      <material name="charcoal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot_pads.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.036 0 0" rpy="0 1.5707963267948966 0"/>
+      <geometry><cylinder radius="0.008" length="0.048"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.069 0 0"/>
+      <geometry><box size="0.006 0.052 0.060"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04077 0 0.00218"/>
+      <mass value="0.01716"/>
+      <inertia ixx="4.757e-06" iyy="1.3565e-05" izz="1.432e-05" ixy="0" ixz="-5.6264e-08" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="sole_joint_3" type="fixed">
+    <parent link="shin_3"/>
+    <child link="sole_3"/>
+    <origin xyz="0.072 0 0" rpy="0 1.5707963267948966 0"/>
+  </joint>
+  <link name="sole_3"/>
+  <joint name="yaw_4" type="revolute">
+    <parent link="body"/>
+    <child link="hip_4"/>
+    <origin xyz="-0.02286725758374612 -0.07037818220584136 0" rpy="0 0 4.39822971502571"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.2915436464758039" upper="1.2915436464758039" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="hip_4">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_bracket.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motors.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <collision>
+      <origin xyz="0.0265 0 0"/>
+      <geometry><box size="0.0725 0.029 0.029"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.02638 -0.00014 -0.00014"/>
+      <mass value="0.04706"/>
+      <inertia ixx="4.8301e-06" iyy="2.2026e-05" izz="2.1934e-05" ixy="1.5659e-08" ixz="-2.348e-07" iyz="9.7369e-10"/>
+    </inertial>
+  </link>
+  <joint name="pitch_4" type="revolute">
+    <parent link="hip_4"/>
+    <child link="thigh_4"/>
+    <origin xyz="0.037 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.9198621771937625" upper="2.0943951023931953" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="thigh_4">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_link.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.030 0 0"/>
+      <geometry><box size="0.079 0.029 0.027"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04195 -0.00021 0.00003"/>
+      <mass value="0.03224"/>
+      <inertia ixx="4.5595e-06" iyy="1.2328e-05" izz="1.4362e-05" ixy="-4.2379e-08" ixz="1.2847e-08" iyz="-2.0889e-10"/>
+    </inertial>
+  </link>
+  <joint name="knee_4" type="revolute">
+    <parent link="thigh_4"/>
+    <child link="shin_4"/>
+    <origin xyz="0.044 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.7453292519943295" upper="1.7453292519943295" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="shin_4">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_fork.stl"/></geometry>
+      <material name="coral"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot.stl"/></geometry>
+      <material name="charcoal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot_pads.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.036 0 0" rpy="0 1.5707963267948966 0"/>
+      <geometry><cylinder radius="0.008" length="0.048"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.069 0 0"/>
+      <geometry><box size="0.006 0.052 0.060"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04077 0 0.00218"/>
+      <mass value="0.01716"/>
+      <inertia ixx="4.757e-06" iyy="1.3565e-05" izz="1.432e-05" ixy="0" ixz="-5.6264e-08" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="sole_joint_4" type="fixed">
+    <parent link="shin_4"/>
+    <child link="sole_4"/>
+    <origin xyz="0.072 0 0" rpy="0 1.5707963267948966 0"/>
+  </joint>
+  <link name="sole_4"/>
+  <joint name="yaw_5" type="revolute">
+    <parent link="body"/>
+    <child link="hip_5"/>
+    <origin xyz="0.0598672575837461 -0.04349610866964303 0" rpy="0 0 5.654866776461628"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.2915436464758039" upper="1.2915436464758039" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="hip_5">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_bracket.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motors.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/hip_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <collision>
+      <origin xyz="0.0265 0 0"/>
+      <geometry><box size="0.0725 0.029 0.029"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.02638 -0.00014 -0.00014"/>
+      <mass value="0.04706"/>
+      <inertia ixx="4.8301e-06" iyy="2.2026e-05" izz="2.1934e-05" ixy="1.5659e-08" ixz="-2.348e-07" iyz="9.7369e-10"/>
+    </inertial>
+  </link>
+  <joint name="pitch_5" type="revolute">
+    <parent link="hip_5"/>
+    <child link="thigh_5"/>
+    <origin xyz="0.037 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.9198621771937625" upper="2.0943951023931953" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="thigh_5">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_link.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor.stl"/></geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_motor_cover.stl"/></geometry>
+      <material name="sand"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/thigh_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.030 0 0"/>
+      <geometry><box size="0.079 0.029 0.027"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04195 -0.00021 0.00003"/>
+      <mass value="0.03224"/>
+      <inertia ixx="4.5595e-06" iyy="1.2328e-05" izz="1.4362e-05" ixy="-4.2379e-08" ixz="1.2847e-08" iyz="-2.0889e-10"/>
+    </inertial>
+  </link>
+  <joint name="knee_5" type="revolute">
+    <parent link="thigh_5"/>
+    <child link="shin_5"/>
+    <origin xyz="0.044 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.7453292519943295" upper="1.7453292519943295" effort="0.52" velocity="10.9"/>
+  </joint>
+  <link name="shin_5">
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_fork.stl"/></geometry>
+      <material name="coral"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot.stl"/></geometry>
+      <material name="charcoal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/foot_pads.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <visual>
+      <geometry><mesh filename="package://unistar_description/meshes/shin_caps.stl"/></geometry>
+      <material name="teal"/>
+    </visual>
+    <collision>
+      <origin xyz="0.036 0 0" rpy="0 1.5707963267948966 0"/>
+      <geometry><cylinder radius="0.008" length="0.048"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.069 0 0"/>
+      <geometry><box size="0.006 0.052 0.060"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.04077 0 0.00218"/>
+      <mass value="0.01716"/>
+      <inertia ixx="4.757e-06" iyy="1.3565e-05" izz="1.432e-05" ixy="0" ixz="-5.6264e-08" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="sole_joint_5" type="fixed">
+    <parent link="shin_5"/>
+    <child link="sole_5"/>
+    <origin xyz="0.072 0 0" rpy="0 1.5707963267948966 0"/>
+  </joint>
+  <link name="sole_5"/>
+</robot>

@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+<!--
+  unistar: five-legged starfish robot, 15 x DYNAMIXEL XL330-M288-T (3 joints per leg).
+  Frames: base_link at the body centre between the plates, +z = top (arm dock side), legs at 36, 108, 180, 252, 324 deg.
+  Joints per leg i: yaw_i (body z axis, CCW positive), pitch_i and knee_i (positive = foot toward the belly).
+  Meshes come from the Fusion model unistar_3dof, each in its own link frame with all joints at 0.
+  Masses: XL330 20 g each, electronics from the purchase list (battery 100 g assumed), printed parts 0.76 g/cm3,
+  TPU parts 1.21 g/cm3, 50 g wiring and fasteners lumped in the body. Total 0.901 kg without the arm adapter.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="unistar">
+  <xacro:arg name="with_arm_adapter" default="false"/>
+  <xacro:arg name="use_ros2_control" default="false"/>
+  <xacro:include filename="unistar_macros.xacro"/>
+
+  <link name="base_link"/>
+
+  <joint name="body_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="body"/>
+  </joint>
+
+  <link name="body">
+    <xacro:mesh_visual mesh="body_shell_and_plates" material="coral"/>
+    <xacro:mesh_visual mesh="body_lid" material="black"/>
+    <xacro:mesh_visual mesh="body_frame" material="sand"/>
+    <xacro:mesh_visual mesh="body_battery_door" material="charcoal"/>
+    <xacro:mesh_visual mesh="body_electronics" material="electronics"/>
+    <collision>
+      <geometry><cylinder radius="0.067" length="0.036"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.021"/>
+      <geometry><cylinder radius="0.044" length="0.010"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00122 -0.00165 0.00162"/>
+      <mass value="0.41877"/>
+      <inertia ixx="5.0027e-04" iyy="3.5516e-04" izz="7.4457e-04" ixy="1.4612e-05" ixz="5.057e-06" iyz="5.3307e-07"/>
+    </inertial>
+  </link>
+
+  <!-- IMU (myAHRS+) placeholder position: centre of the board stack, under the Pi -->
+  <joint name="imu_joint" type="fixed">
+    <parent link="body"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 -0.0105"/>
+  </joint>
+  <link name="imu_link"/>
+
+  <!-- top face of the dock socket, where the arm-side adapter seats -->
+  <joint name="dock_joint" type="fixed">
+    <parent link="body"/>
+    <child link="dock_link"/>
+    <origin xyz="0 0 0.026"/>
+  </joint>
+  <link name="dock_link"/>
+
+  <xacro:unistar_leg index="1" angle="${36*PI/180}" parent="body"/>
+  <xacro:unistar_leg index="2" angle="${108*PI/180}" parent="body"/>
+  <xacro:unistar_leg index="3" angle="${180*PI/180}" parent="body"/>
+  <xacro:unistar_leg index="4" angle="${252*PI/180}" parent="body"/>
+  <xacro:unistar_leg index="5" angle="${324*PI/180}" parent="body"/>
+
+  <xacro:if value="$(arg with_arm_adapter)">
+    <joint name="dock_adapter_joint" type="fixed">
+      <parent link="dock_link"/>
+      <child link="dock_adapter"/>
+    </joint>
+    <link name="dock_adapter">
+      <xacro:mesh_visual mesh="dock_adapter" material="sand"/>
+      <collision>
+        <origin xyz="0 0 0.00195"/>
+        <geometry><cylinder radius="0.036" length="0.0191"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.00015 0 0.00333"/>
+        <mass value="0.0361"/>
+        <inertia ixx="1.0987e-05" iyy="1.0855e-05" izz="2.0239e-05" ixy="0" ixz="-8.8024e-09" iyz="0"/>
+      </inertial>
+    </link>
+  </xacro:if>
+
+  <xacro:if value="$(arg use_ros2_control)">
+    <ros2_control name="unistar" type="system">
+      <hardware>
+        <plugin>mock_components/GenericSystem</plugin>
+      </hardware>
+      <xacro:leg_control index="1"/>
+      <xacro:leg_control index="2"/>
+      <xacro:leg_control index="3"/>
+      <xacro:leg_control index="4"/>
+      <xacro:leg_control index="5"/>
+    </ros2_control>
+  </xacro:if>
+</robot>
