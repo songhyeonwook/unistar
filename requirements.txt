@@ -1,0 +1,13 @@
+# conda create -n mujoco python=3.11 && conda activate mujoco
+# pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
+# (RTX 50 시리즈는 cu128 이상 torch 필요)
+gymnasium==1.4.0
+ImageIO==2.38.2
+matplotlib==3.11.2
+mujoco==4.0.1
+numpy==2.4.6
+rich==15.0.0
+stable_baselines3==2.9.2
+tensorboard==2.21.0
+torch==2.11.0+cu128
+tqdm==4.70.1

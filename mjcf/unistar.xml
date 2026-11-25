@@ -1,0 +1,225 @@
+<mujoco model="unistar">
+  <compiler angle="radian" meshdir="../unistar_description/meshes"/>
+
+  <option integrator="implicitfast"/>
+
+  <size nkey="1"/>
+
+  <visual>
+    <global offwidth="1280" offheight="720"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" colorspace="auto" name="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" colorspace="auto" name="grid" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="grid" texture="grid" texrepeat="10 10" reflectance="0.1"/>
+    <mesh name="body_shell_and_plates" content_type="model/stl" file="body_shell_and_plates.stl"/>
+    <mesh name="body_lid" content_type="model/stl" file="body_lid.stl"/>
+    <mesh name="body_frame" content_type="model/stl" file="body_frame.stl"/>
+    <mesh name="body_battery_door" content_type="model/stl" file="body_battery_door.stl"/>
+    <mesh name="body_electronics" content_type="model/stl" file="body_electronics.stl"/>
+    <mesh name="hip_bracket" content_type="model/stl" file="hip_bracket.stl"/>
+    <mesh name="hip_motors" content_type="model/stl" file="hip_motors.stl"/>
+    <mesh name="hip_motor_cover" content_type="model/stl" file="hip_motor_cover.stl"/>
+    <mesh name="thigh_link" content_type="model/stl" file="thigh_link.stl"/>
+    <mesh name="thigh_motor" content_type="model/stl" file="thigh_motor.stl"/>
+    <mesh name="thigh_motor_cover" content_type="model/stl" file="thigh_motor_cover.stl"/>
+    <mesh name="thigh_caps" content_type="model/stl" file="thigh_caps.stl"/>
+    <mesh name="shin_fork" content_type="model/stl" file="shin_fork.stl"/>
+    <mesh name="foot" content_type="model/stl" file="foot.stl"/>
+    <mesh name="foot_pads" content_type="model/stl" file="foot_pads.stl"/>
+    <mesh name="shin_caps" content_type="model/stl" file="shin_caps.stl"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="0 0 0.05" type="plane" material="grid"/>
+    <light pos="0 0 1.5" type="directional"/>
+    <body name="base_link" pos="0 0 0.12">
+      <inertial pos="0.00122 -0.00165 0.00162" quat="0.480029 0.529131 -0.469024 0.519239" mass="0.41877" diaginertia="0.000744676 0.00050162 0.000353703"/>
+      <joint name="root" type="free"/>
+      <site name="imu" pos="0 0 -0.0105"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.85 0.35 0.19 1" density="0" mesh="body_shell_and_plates"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="body_lid"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="body_frame"/>
+      <geom pos="4.01155e-18 3.33067e-16 1.52656e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.22 0.24 1" density="0" mesh="body_battery_door"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.3 0.45 0.4 1" density="0" mesh="body_electronics"/>
+      <geom size="0.067 0.018" type="cylinder" group="3" friction="1 0.02 0.01" rgba="0.3 0.45 0.4 1"/>
+      <geom size="0.044 0.005" pos="0 0 0.021" type="cylinder" group="3" friction="1 0.02 0.01" rgba="0.3 0.45 0.4 1"/>
+      <body name="hip_1" pos="0.0598673 0.0434961 0" quat="0.951057 0 0 0.309017">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="yaw_1" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_bracket"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="hip_motors"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_motor_cover"/>
+        <geom size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.87 0.8 0.66 1"/>
+        <body name="thigh_1" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197582 0.707567 0.00188136 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="pitch_1" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_link"/>
+          <geom pos="-4.23273e-16 -1.0571e-18 5.58108e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="thigh_motor"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_motor_cover"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="thigh_caps"/>
+          <geom size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+          <body name="shin_1" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="knee_1" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+            <geom pos="-2.67147e-16 0 -2.64545e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.85 0.35 0.19 1" density="0" mesh="shin_fork"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.22 0.24 1" density="0" mesh="foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="foot_pads"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="shin_caps"/>
+            <geom size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <geom size="0.003 0.026 0.03" pos="0.069 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <site name="sole_1" size="0.006" pos="0.072 0 0" quat="0.525322 0 0.850904 0" rgba="0.1 0.6 0.5 0.5"/>
+            <frame pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <body name="hip_2" pos="-0.0228673 0.0703782 0" quat="0.587785 0 0 0.809017">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="yaw_2" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_bracket"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="hip_motors"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_motor_cover"/>
+        <geom size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.87 0.8 0.66 1"/>
+        <body name="thigh_2" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197582 0.707567 0.00188136 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="pitch_2" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_link"/>
+          <geom pos="-4.23273e-16 -1.0571e-18 5.58108e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="thigh_motor"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_motor_cover"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="thigh_caps"/>
+          <geom size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+          <body name="shin_2" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="knee_2" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+            <geom pos="-2.67147e-16 0 -2.64545e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.85 0.35 0.19 1" density="0" mesh="shin_fork"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.22 0.24 1" density="0" mesh="foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="foot_pads"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="shin_caps"/>
+            <geom size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <geom size="0.003 0.026 0.03" pos="0.069 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <site name="sole_2" size="0.006" pos="0.072 0 0" quat="0.525322 0 0.850904 0" rgba="0.1 0.6 0.5 0.5"/>
+            <frame pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <body name="hip_3" pos="-0.074 0 0" quat="0 0 0 1">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="yaw_3" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_bracket"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="hip_motors"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_motor_cover"/>
+        <geom size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.87 0.8 0.66 1"/>
+        <body name="thigh_3" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197582 0.707567 0.00188136 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="pitch_3" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_link"/>
+          <geom pos="-4.23273e-16 -1.0571e-18 5.58108e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="thigh_motor"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_motor_cover"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="thigh_caps"/>
+          <geom size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+          <body name="shin_3" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="knee_3" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+            <geom pos="-2.67147e-16 0 -2.64545e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.85 0.35 0.19 1" density="0" mesh="shin_fork"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.22 0.24 1" density="0" mesh="foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="foot_pads"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="shin_caps"/>
+            <geom size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <geom size="0.003 0.026 0.03" pos="0.069 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <site name="sole_3" size="0.006" pos="0.072 0 0" quat="0.525322 0 0.850904 0" rgba="0.1 0.6 0.5 0.5"/>
+            <frame pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <body name="hip_4" pos="-0.0228673 -0.0703782 0" quat="-0.587785 0 0 0.809017">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="yaw_4" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_bracket"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="hip_motors"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_motor_cover"/>
+        <geom size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.87 0.8 0.66 1"/>
+        <body name="thigh_4" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197582 0.707567 0.00188136 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="pitch_4" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_link"/>
+          <geom pos="-4.23273e-16 -1.0571e-18 5.58108e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="thigh_motor"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_motor_cover"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="thigh_caps"/>
+          <geom size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+          <body name="shin_4" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="knee_4" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+            <geom pos="-2.67147e-16 0 -2.64545e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.85 0.35 0.19 1" density="0" mesh="shin_fork"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.22 0.24 1" density="0" mesh="foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="foot_pads"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="shin_caps"/>
+            <geom size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <geom size="0.003 0.026 0.03" pos="0.069 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <site name="sole_4" size="0.006" pos="0.072 0 0" quat="0.525322 0 0.850904 0" rgba="0.1 0.6 0.5 0.5"/>
+            <frame pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <body name="hip_5" pos="0.0598673 -0.0434961 0" quat="-0.951057 0 0 0.309017">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="yaw_5" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_bracket"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="hip_motors"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="hip_motor_cover"/>
+        <geom size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.87 0.8 0.66 1"/>
+        <body name="thigh_5" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197582 0.707567 0.00188136 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="pitch_5" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_link"/>
+          <geom pos="-4.23273e-16 -1.0571e-18 5.58108e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="thigh_motor"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.87 0.8 0.66 1" density="0" mesh="thigh_motor_cover"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="thigh_caps"/>
+          <geom size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+          <body name="shin_5" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="knee_5" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0002" damping="0.01" frictionloss="0.005" axis="0 1 0"/>
+            <geom pos="-2.67147e-16 0 -2.64545e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.85 0.35 0.19 1" density="0" mesh="shin_fork"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.22 0.24 1" density="0" mesh="foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="foot_pads"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.11 0.62 0.46 1" density="0" mesh="shin_caps"/>
+            <geom size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <geom size="0.003 0.026 0.03" pos="0.069 0 0" type="box" group="3" friction="1 0.02 0.01" rgba="0.11 0.62 0.46 1"/>
+            <site name="sole_5" size="0.006" pos="0.072 0 0" quat="0.525322 0 0.850904 0" rgba="0.1 0.6 0.5 0.5"/>
+            <frame pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <frame pos="0 0 -0.0105"/>
+      <frame pos="0 0 0.026"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <general name="yaw_1" joint="yaw_1" ctrlrange="-1.29154 1.29154" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="pitch_1" joint="pitch_1" ctrlrange="-1.91986 2.0944" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="knee_1" joint="knee_1" ctrlrange="-1.74533 1.74533" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="yaw_2" joint="yaw_2" ctrlrange="-1.29154 1.29154" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="pitch_2" joint="pitch_2" ctrlrange="-1.91986 2.0944" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="knee_2" joint="knee_2" ctrlrange="-1.74533 1.74533" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="yaw_3" joint="yaw_3" ctrlrange="-1.29154 1.29154" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="pitch_3" joint="pitch_3" ctrlrange="-1.91986 2.0944" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="knee_3" joint="knee_3" ctrlrange="-1.74533 1.74533" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="yaw_4" joint="yaw_4" ctrlrange="-1.29154 1.29154" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="pitch_4" joint="pitch_4" ctrlrange="-1.91986 2.0944" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="knee_4" joint="knee_4" ctrlrange="-1.74533 1.74533" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="yaw_5" joint="yaw_5" ctrlrange="-1.29154 1.29154" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="pitch_5" joint="pitch_5" ctrlrange="-1.91986 2.0944" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+    <general name="knee_5" joint="knee_5" ctrlrange="-1.74533 1.74533" ctrllimited="true" forcelimited="true" forcerange="-0.52 0.52" input="pos" biastype="affine" gainprm="3" biasprm="0 -3 -0.05"/>
+  </actuator>
+
+  <sensor>
+    <gyro site="imu" name="imu_gyro"/>
+    <accelerometer site="imu" name="imu_acc"/>
+    <framequat objtype="site" objname="imu" name="imu_quat"/>
+  </sensor>
+
+  <keyframe>
+    <key name="stand" qpos="0 0 0.11 1 0 0 0 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27" ctrl="0 0.3 1.27 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27"/>
+  </keyframe>
+</mujoco>
