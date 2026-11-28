@@ -1,0 +1,789 @@
+{
+ "format": "unistar-policy-v1",
+ "mode": "roll",
+ "trained_task": "Unistar-Roll-Flat",
+ "load_task": "Unistar-Roll-Flat",
+ "checkpoint": "logs/rsl_rl/unistar_roll/2026-11-28_13-05-52/model_25594.pt",
+ "iteration": 25594,
+ "provisional": false,
+ "provisional_note": null,
+ "training_state": {
+  "final_iteration": 25594,
+  "final_present": true,
+  "live": false,
+  "newest_write_age_s": 13698.1,
+  "checkpoint_is_final": true
+ },
+ "exported_at": "2026-11-28 18:58:18",
+ "physics_dt": 0.005,
+ "decimation": 4,
+ "step_dt": 0.02,
+ "joint_names": [
+  "yaw_1",
+  "pitch_1",
+  "knee_1",
+  "yaw_2",
+  "pitch_2",
+  "knee_2",
+  "yaw_3",
+  "pitch_3",
+  "knee_3",
+  "yaw_4",
+  "pitch_4",
+  "knee_4",
+  "yaw_5",
+  "pitch_5",
+  "knee_5"
+ ],
+ "joint_limits": {
+  "lower": [
+   -1.2915436029434204,
+   -1.919862151145935,
+   -1.7453292608261108,
+   -1.2915436029434204,
+   -1.919862151145935,
+   -1.7453292608261108,
+   -1.2915436029434204,
+   -1.919862151145935,
+   -1.7453292608261108,
+   -1.2915436029434204,
+   -1.919862151145935,
+   -1.7453292608261108,
+   -1.2915436029434204,
+   -1.919862151145935,
+   -1.7453292608261108
+  ],
+  "upper": [
+   1.2915436029434204,
+   2.094395160675049,
+   1.7453292608261108,
+   1.2915436029434204,
+   2.094395160675049,
+   1.7453292608261108,
+   1.2915436029434204,
+   2.094395160675049,
+   1.7453292608261108,
+   1.2915436029434204,
+   2.094395160675049,
+   1.7453292608261108,
+   1.2915436029434204,
+   2.094395160675049,
+   1.7453292608261108
+  ],
+  "soft_lower": [
+   -1.226966381072998,
+   -1.8195056915283203,
+   -1.6580628156661987,
+   -1.226966381072998,
+   -1.8195056915283203,
+   -1.6580628156661987,
+   -1.226966381072998,
+   -1.8195056915283203,
+   -1.6580628156661987,
+   -1.226966381072998,
+   -1.8195056915283203,
+   -1.6580628156661987,
+   -1.226966381072998,
+   -1.8195056915283203,
+   -1.6580628156661987
+  ],
+  "soft_upper": [
+   1.226966381072998,
+   1.9940388202667236,
+   1.6580628156661987,
+   1.226966381072998,
+   1.9940388202667236,
+   1.6580628156661987,
+   1.226966381072998,
+   1.9940388202667236,
+   1.6580628156661987,
+   1.226966381072998,
+   1.9940388202667236,
+   1.6580628156661987,
+   1.226966381072998,
+   1.9940388202667236,
+   1.6580628156661987
+  ]
+ },
+ "obs": {
+  "terms": [
+   [
+    "projected_gravity",
+    3
+   ],
+   [
+    "joint_pos",
+    15
+   ],
+   [
+    "joint_vel",
+    15
+   ],
+   [
+    "actions",
+    15
+   ],
+   [
+    "prev_actions",
+    15
+   ],
+   [
+    "twist",
+    3
+   ],
+   [
+    "behavior",
+    9
+   ],
+   [
+    "clock",
+    10
+   ]
+  ],
+  "history_length": 30,
+  "frame_dim": 85,
+  "dim": 2550,
+  "layout": "term_major_oldest_first",
+  "reset_fill": "first_frame_all_slots",
+  "noise": "none (학습 때만)",
+  "train_delay_policy_steps": {
+   "projected_gravity": [
+    0,
+    1
+   ],
+   "joint_pos": [
+    0,
+    0
+   ],
+   "joint_vel": [
+    1,
+    1
+   ],
+   "actions": [
+    0,
+    0
+   ],
+   "prev_actions": [
+    0,
+    0
+   ],
+   "twist": [
+    0,
+    0
+   ],
+   "behavior": [
+    0,
+    0
+   ],
+   "clock": [
+    0,
+    0
+   ]
+  },
+  "train_delays": {
+   "projected_gravity": {
+    "min_lag": 0,
+    "max_lag": 1,
+    "update_period": 64,
+    "hold_prob": 0.0,
+    "per_env_phase": true
+   },
+   "joint_pos": {
+    "min_lag": 0,
+    "max_lag": 0,
+    "update_period": 0,
+    "hold_prob": 0.0,
+    "per_env_phase": true
+   },
+   "joint_vel": {
+    "min_lag": 1,
+    "max_lag": 1,
+    "update_period": 0,
+    "hold_prob": 0.0,
+    "per_env_phase": true
+   },
+   "actions": {
+    "min_lag": 0,
+    "max_lag": 0,
+    "update_period": 0,
+    "hold_prob": 0.0,
+    "per_env_phase": true
+   },
+   "prev_actions": {
+    "min_lag": 0,
+    "max_lag": 0,
+    "update_period": 0,
+    "hold_prob": 0.0,
+    "per_env_phase": true
+   },
+   "twist": {
+    "min_lag": 0,
+    "max_lag": 0,
+    "update_period": 0,
+    "hold_prob": 0.0,
+    "per_env_phase": true
+   },
+   "behavior": {
+    "min_lag": 0,
+    "max_lag": 0,
+    "update_period": 0,
+    "hold_prob": 0.0,
+    "per_env_phase": true
+   },
+   "clock": {
+    "min_lag": 0,
+    "max_lag": 0,
+    "update_period": 0,
+    "hold_prob": 0.0,
+    "per_env_phase": true
+   }
+  },
+  "runtime_delay": "none: 센서 물리 지연 그대로. 관절 속도만 runtime.yaml obs.joint_vel_pad_steps (0/1, SPEC 3.3)"
+ },
+ "network": {
+  "activation": "elu",
+  "mlp_hidden": [
+   512,
+   256,
+   128
+  ],
+  "estimator_hidden": [
+   256,
+   128
+  ],
+  "estimator_dim": 5,
+  "estimator_outputs": [
+   "imu_lin_vel_x",
+   "imu_lin_vel_y",
+   "imu_lin_vel_z",
+   "foot_friction",
+   "base_yaw_rate_world"
+  ],
+  "normalizer_eps": 0.01,
+  "numpy_vs_torch_max_err": 2.86102294921875e-06
+ },
+ "action": {
+  "kind": "mode_joint_position",
+  "scale": 0.4,
+  "offset": [
+   0.0,
+   0.3,
+   1.27,
+   0.0,
+   0.3,
+   1.27,
+   0.0,
+   0.3,
+   1.27,
+   0.0,
+   0.3,
+   1.27,
+   0.0,
+   0.3,
+   1.27
+  ],
+  "blend_time": 0.3,
+  "clip": null,
+  "target_clip": {
+   "lower": [
+    -1.24,
+    -1.87,
+    -1.69,
+    -1.24,
+    -1.87,
+    -1.69,
+    -1.24,
+    -1.87,
+    -1.69,
+    -1.24,
+    -1.87,
+    -1.69,
+    -1.24,
+    -1.87,
+    -1.69
+   ],
+   "upper": [
+    1.24,
+    2.04,
+    1.69,
+    1.24,
+    2.04,
+    1.69,
+    1.24,
+    2.04,
+    1.69,
+    1.24,
+    2.04,
+    1.69,
+    1.24,
+    2.04,
+    1.69
+   ]
+  },
+  "target_clip_source": "ModeJointPositionActionCfg.target_clip (δ 혼합 뒤)",
+  "target_clip_order": "after_delta"
+ },
+ "poses": {
+  "walk": [
+   0.0,
+   0.3,
+   1.27,
+   0.0,
+   0.3,
+   1.27,
+   0.0,
+   0.3,
+   1.27,
+   0.0,
+   0.3,
+   1.27,
+   0.0,
+   0.3,
+   1.27
+  ],
+  "roll": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "biped": [
+   [
+    0.6283185307179586,
+    0.0,
+    0.0,
+    -0.6283185307179586,
+    0.0,
+    0.0,
+    0.0,
+    0.3,
+    1.27,
+    0.0,
+    0.3,
+    1.27,
+    0.0,
+    0.3,
+    1.27
+   ],
+   [
+    0.0,
+    0.3,
+    1.27,
+    0.6283185307179586,
+    0.0,
+    0.0,
+    -0.6283185307179586,
+    0.0,
+    0.0,
+    0.0,
+    0.3,
+    1.27,
+    0.0,
+    0.3,
+    1.27
+   ],
+   [
+    0.0,
+    0.3,
+    1.27,
+    0.0,
+    0.3,
+    1.27,
+    0.6283185307179586,
+    0.0,
+    0.0,
+    -0.6283185307179586,
+    0.0,
+    0.0,
+    0.0,
+    0.3,
+    1.27
+   ],
+   [
+    0.0,
+    0.3,
+    1.27,
+    0.0,
+    0.3,
+    1.27,
+    0.0,
+    0.3,
+    1.27,
+    0.6283185307179586,
+    0.0,
+    0.0,
+    -0.6283185307179586,
+    0.0,
+    0.0
+   ],
+   [
+    -0.6283185307179586,
+    0.0,
+    0.0,
+    0.0,
+    0.3,
+    1.27,
+    0.0,
+    0.3,
+    1.27,
+    0.0,
+    0.3,
+    1.27,
+    0.6283185307179586,
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ "pairs": {
+  "dirs": [
+   [
+    0.30901699437494745,
+    0.9510565162951535,
+    0.0
+   ],
+   [
+    -0.8090169943749473,
+    0.5877852522924732,
+    0.0
+   ],
+   [
+    -0.8090169943749476,
+    -0.587785252292473,
+    0.0
+   ],
+   [
+    0.30901699437494723,
+    -0.9510565162951536,
+    0.0
+   ],
+   [
+    1.0,
+    -2.4492935982947064e-16,
+    0.0
+   ]
+  ],
+  "legs": [
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    3,
+    4
+   ],
+   [
+    4,
+    0
+   ]
+  ],
+  "gait_offsets": [
+   [
+    0.0,
+    0.5,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    0.5,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.5
+   ],
+   [
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "update_gravity_z": -0.7
+ },
+ "behavior": {
+  "modes": [
+   "walk",
+   "biped",
+   "roll"
+  ],
+  "gaits": {
+   "wave": {
+    "offsets": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8
+    ],
+    "duty_range": [
+     0.75,
+     0.85
+    ],
+    "frequency_range": [
+     1.0,
+     2.0
+    ],
+    "max_lin_vel": 0.12,
+    "max_ang_vel": 0.8
+   },
+   "crawl": {
+    "offsets": [
+     0.0,
+     0.2,
+     0.4,
+     0.6,
+     0.8
+    ],
+    "duty_range": [
+     0.8,
+     0.85
+    ],
+    "frequency_range": [
+     0.5,
+     1.0
+    ],
+    "max_lin_vel": 0.08,
+    "max_ang_vel": 0.5
+   },
+   "ripple": {
+    "offsets": [
+     0.0,
+     0.4,
+     0.8,
+     0.2,
+     0.6
+    ],
+    "duty_range": [
+     0.55,
+     0.7
+    ],
+    "frequency_range": [
+     1.25,
+     2.5
+    ],
+    "max_lin_vel": 0.3,
+    "max_ang_vel": 1.5
+   }
+  },
+  "biped_gait": {
+   "duty_range": [
+    0.55,
+    0.65
+   ],
+   "frequency_range": [
+    1.5,
+    2.5
+   ],
+   "max_lin_vel": 0.15,
+   "max_ang_vel": 0.8
+  },
+  "standing_threshold": 0.02,
+  "nominal_body_height": 0.084,
+  "kappa": 0.07
+ },
+ "commands": {
+  "modes": [
+   "roll"
+  ],
+  "gaits": [
+   "wave",
+   "crawl",
+   "ripple"
+  ],
+  "step_in_place_allowed": false,
+  "twist": {
+   "kind": "roll",
+   "vx_abs": [
+    0.4,
+    1.0
+   ],
+   "vx_zero_below": 0.2,
+   "vy": [
+    0.0,
+    0.0
+   ],
+   "wz": [
+    -0.8,
+    0.8
+   ]
+  },
+  "swing_height": [
+   0.015,
+   0.035
+  ],
+  "body_height": [
+   -0.01,
+   0.01
+  ],
+  "pitch": [
+   0.0,
+   0.0
+  ],
+  "roll": [
+   0.0,
+   0.0
+  ],
+  "defaults": {
+   "roll": {
+    "gait": "wave",
+    "frequency": 1.5,
+    "duty": 0.8,
+    "swing_height": 0.025,
+    "body_height": 0.0,
+    "pitch": 0.0,
+    "roll": 0.0,
+    "step_in_place": false
+   }
+  },
+  "curriculum": {
+   "source": "tensorboard",
+   "term": "roll_progress",
+   "step": 25594,
+   "checkpoint_iteration": 25594,
+   "progress": 1.0,
+   "complete": true,
+   "logged": {
+    "progress": 1.0,
+    "lin_vel_x_max": 1.0,
+    "rolling_start_prob": 0.0,
+    "disturbance_scale": 1.0
+   },
+   "params": {
+    "lin_x_start": 0.6,
+    "lin_x_end": 1.0,
+    "ang_z_start": 0.5,
+    "ang_z_end": 0.8,
+    "rolling_start_init": 0.7,
+    "force": 1.5,
+    "torque": 0.03,
+    "push_v": 0.15,
+    "track_min": 0.5,
+    "p_resume": 0.9
+   },
+   "speed_scale": 1.0,
+   "lin_vel_x_max": 1.0,
+   "ang_vel_z_max": 0.8
+  }
+ },
+ "zero_variance": [
+  {
+   "term": "twist",
+   "index": 1,
+   "frame_index": 64,
+   "mean": 0.0,
+   "std": 0.0
+  },
+  {
+   "term": "behavior",
+   "index": 0,
+   "frame_index": 66,
+   "mean": 0.0,
+   "std": 0.0
+  },
+  {
+   "term": "behavior",
+   "index": 1,
+   "frame_index": 67,
+   "mean": 0.0,
+   "std": 0.0
+  },
+  {
+   "term": "behavior",
+   "index": 2,
+   "frame_index": 68,
+   "mean": 1.0,
+   "std": 0.0
+  },
+  {
+   "term": "behavior",
+   "index": 7,
+   "frame_index": 73,
+   "mean": 0.0,
+   "std": 0.0
+  },
+  {
+   "term": "behavior",
+   "index": 8,
+   "frame_index": 74,
+   "mean": 0.0,
+   "std": 0.0
+  }
+ ],
+ "terminations": {
+  "upside_down_gz": 0.7,
+  "walk_max_tilt_rad": 1.0471975511965976,
+  "biped_max_ori_err": 0.7,
+  "roll_max_axis_z": 0.85,
+  "joint_overspeed": 10.8
+ },
+ "servo": {
+  "max_speed": 10.8,
+  "torque_limit": 0.52,
+  "p_gain": 1000,
+  "kp_volt_per_rad": 14.386887511131782,
+  "supply_voltage": 5.0,
+  "kt": 0.3706,
+  "resistance": 3.452,
+  "ke": 0.3706,
+  "pwm_full_scale": 885,
+  "command_delay_physics_steps": [
+   2,
+   6
+  ],
+  "command_delay": {
+   "min_lag": 2,
+   "max_lag": 6,
+   "hold_prob": 0.9,
+   "update_period": 0,
+   "unit": "physics_step (0.005 s)"
+  },
+  "gain_supply_dr": {
+   "kp_range": [
+    0.8,
+    1.2
+   ],
+   "supply_range": [
+    0.92,
+    1.02
+   ]
+  }
+ },
+ "warnings": [
+  "관측 joint_vel 지연: 지금 코드 {'min_lag': 1, 'max_lag': 2, 'update_period': 64, 'hold_prob': 0.0, 'per_env_phase': True} != 학습 {'min_lag': 1, 'max_lag': 1, 'update_period': 0, 'hold_prob': 0.0, 'per_env_phase': True} -> 학습 값 기록"
+ ]
+}

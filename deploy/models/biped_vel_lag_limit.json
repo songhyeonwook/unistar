@@ -1,0 +1,33 @@
+{
+ "checkpoint": "logs/rsl_rl/unistar_biped/2026-11-28_18-15-13/model_32993.pt",
+ "iteration": 32993,
+ "provisional": false,
+ "lags_ms": [
+  20.0,
+  25.0,
+  30.0,
+  35.0,
+  40.0
+ ],
+ "standing_rate": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "handoff_rate": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "threshold": 0.85,
+ "max_vel_lag_ms": 40.0,
+ "seeds": 32,
+ "mujoco": "3.11.0",
+ "delay_ms": "10-30",
+ "measured_at": "2026-11-28 18:59:51",
+ "note": "tests/test_d_sim2sim.py --lag-sweep: 5 s 서 있음 비율 >= threshold 인 가장 큰 지연 (그 아래 지연 모두 통과)"
+}

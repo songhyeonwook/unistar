@@ -1,0 +1,81 @@
+# DYNAMIXEL XL330-M288-T x 15, OpenRB-150 (USB <-> TTL), Protocol 2.0
+# 레지스터 값의 근거: SPEC 10.2 (ROBOTIS e-manual 제어표, 학습 모델 unistar_rl/robot.py, Open Duck Mini 런타임).
+# TODO(모터 조사) 표시는 별도 모터 조사 결과로 채운다. null = 시작 때 건드리지 않음.
+
+port: /dev/ttyACM0               # TODO: OpenRB-150 장치 이름
+baudrate: 1000000                # 1 Mbps 고정: OpenRB-150 DYNAMIXEL TTL 포트 최대 1 Mbps (usb_to_dynamixel 예제도 1 Mbps까지).
+                                 #   올리지 말 것. 빠른 읽기(Fast Sync Read 124~135 x 15) 약 2.5 ms, 보통 Sync Read 약 3.5 ms
+protocol: 2.0
+
+# 서보 Min/Max Position Limit (52/48) [rad, 관절 좌표] = 학습 관절 목표 범위 unistar_rl robot.JOINT_TARGET_CLIP
+# (URDF 한계 yaw ±1.2915, pitch -1.9199~2.0944, knee ±1.7453에서 0.05 rad 안쪽). 정책 json action.target_clip과 같아야 하며
+# 다르면 실기 런타임이 시작하지 않는다 (loop.check_servo_limits). tick = 영점 + 부호 x rad x 651.9 (부호 -1이면 두 끝이 바뀜),
+# 안쪽으로 올림/내림. 범위 밖 Goal Position은 서보가 받지 않으므로 런타임도 같은 tick 범위로 자른다.
+position_limits_rad:
+  yaw: [-1.24, 1.24]
+  pitch: [-1.87, 2.04]
+  knee: [-1.69, 1.69]
+
+joints:                          # 이름: [ID, 방향 부호 +1/-1, 관절 0 자세의 tick]
+  # TODO: 조립 후 ID·부호·영점 보정. 영점 오차는 관절마다 ±0.02 rad(±13 tick) 안이어야 학습 범위 (SPEC 3.1).
+  # 부호: URDF 축(yaw +z 반시계, pitch·knee 양수 = 다리 아래로)과 서보 회전 방향이 같으면 +1.
+  # 위치 모드(0~4095)에서 관절 범위가 끝을 넘지 않게 영점이 2048 근처여야 한다 (아니면 혼 위치 조정).
+  yaw_1: [1, 1, 2048]
+  pitch_1: [2, 1, 2048]
+  knee_1: [3, 1, 2048]
+  yaw_2: [4, 1, 2048]
+  pitch_2: [5, 1, 2048]
+  knee_2: [6, 1, 2048]
+  yaw_3: [7, 1, 2048]
+  pitch_3: [8, 1, 2048]
+  knee_3: [9, 1, 2048]
+  yaw_4: [10, 1, 2048]
+  pitch_4: [11, 1, 2048]
+  knee_4: [12, 1, 2048]
+  yaw_5: [13, 1, 2048]
+  pitch_5: [14, 1, 2048]
+  knee_5: [15, 1, 2048]
+
+registers:                       # 매 부팅 시작 설정 (SPEC 10.2): 토크 끔 확인 -> EEPROM(다를 때만 쓰기) -> RAM(매번) -> 전부 다시 읽어 확인.
+                                 #   주소·크기는 hardware.py XL330 (e-manual XL330-M288-T 제어표). null = 건드리지 않음
+  operating_mode: 3              # (11, EEPROM) 3 = 위치 제어 (sim 모델 = 위치 오차 x P -> PWM 전압과 같은 구조)
+  drive_mode: 0                  # (10, EEPROM) bit0 0 = 정방향 (관절 방향은 joints 칸 부호로만. 서보 역방향 bit0는 쓰지 않음),
+                                 #   bit2 속도 기반 프로파일, bit3(v46+) Goal로 토크 켜기 끔. 영점 보정(hw_check zero) 전에도 맞춘다
+  homing_offset: 0               # (20, EEPROM) 0 고정 (영점은 joints 칸 tick). 다른 값이면 Present Position이 밀려 영점이 틀린다
+  return_delay_time: 0           # (9, EEPROM) 기본 250 (500 µs) -> 0
+  baud_rate: 3                   # (8, EEPROM) 3 = 1 Mbps. 쓰지 않고 확인만 (다르면 위 baudrate로 통신이 안 됨)
+  pwm_limit: 885                 # (36, EEPROM) 100% (sim은 전원 전압 5 V까지 씀)
+  pwm_slope: 140                 # (62, EEPROM) 공장값 140 (1.977 mV/ms 단위, 0 -> 5 V 약 18 ms). BAM XL330 식별(record.py)은 이 값을
+                                 #   바꾸지 않았으므로 학습 모델과 같게 공장값으로 고정 (microduck은 255). 위치 모드 적용 여부는 미확인
+  startup_configuration: 0       # (60, EEPROM, 펌웨어 v46+) 0 = 켤 때 토크 끔, RAM 복원 안 함 (RAM은 매 부팅 런타임이 씀)
+  current_limit: null            # (38) 위치 모드(3)에서는 적용되지 않음 (e-manual, SPEC 10.2·11-4)
+  temperature_limit: 70          # (31, EEPROM) 펌웨어 보호. 런타임은 60 경고 / 65 고장
+  max_voltage_limit: null
+  min_voltage_limit: null
+  shutdown: 53                   # (63, EEPROM) 공장값 53 = bit0 입력 전압·bit2 과열·bit4 전기 충격·bit5 과부하 -> 펌웨어가 토크 끔.
+                                 #   쓰고 확인한다 (예전 null: 다른 도구로 0이 됐으면 멈춤이 65 °C까지 이어졌다)
+  set_position_limits: true      # (48/52, EEPROM) Min/Max Position Limit = 위 position_limits_rad (학습 관절 목표 범위)
+  goal_pwm: 885                  # (100, RAM) 위치 모드에서 PID 출력(PWM)을 자르는 값 -> 100% (PWM Limit과 같게). 매 부팅 씀
+  position_p_gain: 1000          # (84, RAM) 학습 값. P 나눗셈 256 (BAM 원자료) - 실기 1회 확인: hw_check.py pgain.
+                                 #   runtime.yaml gains.p_high와 같아야 한다 (다르면 실기 시작 안 함)
+  position_i_gain: 0             # (82, RAM)
+  position_d_gain: 0             # (80, RAM)
+  feedforward_1st_gain: 0        # (90, RAM)
+  feedforward_2nd_gain: 0        # (88, RAM)
+  profile_velocity: 0            # (112, RAM) 프로파일 없이 목표로 바로 (sim과 같음)
+  profile_acceleration: 0        # (108, RAM)
+  bus_watchdog: 5                # (98, RAM) 5 x 20 ms = 100 ms 통신 없으면 서보가 멈춤 (Pi 멈춤·USB 빠짐). 오류 = 98번 값 -1, Goal 거부
+                                 #   -> 런타임: 시작·토크 켜기 전 0 -> 5 쓰고 확인, 매 정비 주기에 읽어 -1이면 SAFE.
+                                 #   hw_check 도구는 0으로 쓴다. 정상 최대 간격 = 20 ms + 상태 패킷 시간 초과 1회(약 7 ms)
+
+read:
+  fast_sync_read: auto           # 빠른 읽기 124~135 (PWM·전류·속도·위치 12 byte) 방식. auto: 모든 서보 펌웨어 >= v46(6번 레지스터)이고
+                                 #   SDK(dynamixel-sdk 4.x)에 fastSyncRead가 있으면 Fast Sync Read(0x8A, 상태 패킷 1개) 시험 후 사용,
+                                 #   아니면 보통 Sync Read(0x82). true: Fast만 / false: 보통만
+  fast_min_firmware: 46          # XL330 Fast Sync Read 최소 펌웨어 (Protocol 2.0 e-manual: X330 v46 이상)
+  slow_every: 10                 # 느린 묶음(전압·온도 / Torque Enable~Hardware Error / Bus Watchdog)을 10 루프마다, 한 루프에 하나씩 (쓰기 뒤)
+  timeout_margin_ms: 4           # Sync Read 시간 초과 = 상태 패킷 전송 시간 + 이 값 (SDK 기본 LATENCY_TIMER 16은 37 ms)
+
+velocity_lag_ms: null            # hw_check.py vel_lag 측정값 [ms] (Present Velocity가 위치 미분보다 늦은 시간, BAM: 약 30 ms).
+                                 #   학습은 관절 속도를 1 정책 스텝(20 ms) 늦게 봤다. 정책이 보는 지연 = 이 값 + runtime.yaml
+                                 #   obs.joint_vel_pad_steps x 20 ms. 없거나 machine.biped_max_vel_lag_ms(35) 넘으면 실기 biped 보류

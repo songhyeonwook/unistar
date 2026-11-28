@@ -1,0 +1,344 @@
+<!-- unistar sim2sim 장면: deploy/export_policies.py가 학습 env(Unistar-Posture-Flat)의 MjSpec을 내보낸 것.
+     로봇(unistar_rl/robot.py) + 평지 + 접촉·IMU 센서, XL330 dcmotor 액추에이터, 학습 sim 옵션.
+     명령 지연(10~30 ms, 유지 확률 0.9)·엔코더 편향·센서 지연은 deploy/sim2sim/backend.py가 따로 넣는다. 직접 고치지 말 것. -->
+<mujoco model="mjlab scene">
+  <compiler angle="radian" meshdir="../../unistar_description/meshes"/>
+
+  <option timestep="0.005" impratio="10" integrator="implicitfast" cone="elliptic" iterations="10" ls_iterations="20" ccd_iterations="100"/>
+
+  <size nkey="1"/>
+
+  <visual>
+    <global azimuth="135" elevation="-25" offwidth="1920" offheight="1080"/>
+    <quality shadowsize="8192"/>
+    <headlight ambient="0.3 0.3 0.3" diffuse="0.6 0.6 0.6" specular="0 0 0"/>
+    <scale forcewidth="0.25" contactwidth="0.4" contactheight="0.15" framelength="5" framewidth="0.3"/>
+    <rgba haze="0.15 0.25 0.35 1" force="1 0 0 1"/>
+  </visual>
+
+  <statistic meansize="0.03" extent="1"/>
+
+  <default>
+    <default class="robot/main"/>
+  </default>
+
+  <asset>
+    <texture type="2d" colorspace="auto" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="4 4" reflectance="0.2"/>
+    <mesh name="robot/body_shell_and_plates" file="body_shell_and_plates.stl"/>
+    <mesh name="robot/body_lid" file="body_lid.stl"/>
+    <mesh name="robot/body_frame" file="body_frame.stl"/>
+    <mesh name="robot/body_battery_door" file="body_battery_door.stl"/>
+    <mesh name="robot/body_electronics" file="body_electronics.stl"/>
+    <mesh name="robot/hip_bracket" file="hip_bracket.stl"/>
+    <mesh name="robot/hip_motors" file="hip_motors.stl"/>
+    <mesh name="robot/hip_motor_cover" file="hip_motor_cover.stl"/>
+    <mesh name="robot/thigh_link" file="thigh_link.stl"/>
+    <mesh name="robot/thigh_motor" file="thigh_motor.stl"/>
+    <mesh name="robot/thigh_motor_cover" file="thigh_motor_cover.stl"/>
+    <mesh name="robot/thigh_caps" file="thigh_caps.stl"/>
+    <mesh name="robot/shin_fork" file="shin_fork.stl"/>
+    <mesh name="robot/foot" file="foot.stl"/>
+    <mesh name="robot/foot_pads" file="foot_pads.stl"/>
+    <mesh name="robot/shin_caps" file="shin_caps.stl"/>
+  </asset>
+
+  <worldbody>
+    <light name="sun" pos="0 0 1.5" dir="0 0 -1" type="directional"/>
+    <body name="terrain">
+      <geom name="terrain" size="0 0 0.01" type="plane" material="groundplane"/>
+    </body>
+    <body name="robot/base_link" pos="0 0 0.094">
+      <inertial pos="0.00122 -0.00165 0.00162" quat="0.480029 0.529131 -0.469024 0.519239" mass="0.41877" diaginertia="0.000744676 0.00050162 0.000353703"/>
+      <joint name="robot/root" type="free"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.85 0.35 0.19 1" mesh="robot/body_shell_and_plates"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/body_lid"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/body_frame"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.22 0.22 0.24 1" mesh="robot/body_battery_door"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.3 0.45 0.4 1" mesh="robot/body_electronics"/>
+      <geom name="robot/base_0_collision" size="0.067 0.018" type="cylinder" condim="1" group="3" rgba="0.3 0.45 0.4 1"/>
+      <geom name="robot/base_1_collision" size="0.044 0.005" pos="0 0 0.021" type="cylinder" condim="1" group="3" rgba="0.3 0.45 0.4 1"/>
+      <site name="robot/imu" pos="0 0 -0.0105"/>
+      <body name="robot/imu_link" pos="0 0 -0.0105"/>
+      <body name="robot/dock_link" pos="0 0 0.026"/>
+      <body name="robot/hip_1" pos="0.0598673 0.0434961 0" quat="0.951057 0 0 0.309017">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="robot/yaw_1" pos="0 0 0" axis="0 0 1" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_bracket"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/hip_motors"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_motor_cover"/>
+        <geom name="robot/hip_1_collision" size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" condim="1" group="3" rgba="0.87 0.8 0.66 1"/>
+        <body name="robot/thigh_1" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197584 0.707567 0.00188137 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="robot/pitch_1" pos="0 0 0" axis="0 1 0" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_link"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/thigh_motor"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_motor_cover"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/thigh_caps"/>
+          <geom name="robot/thigh_1_collision" size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+          <body name="robot/shin_1" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="robot/knee_1" pos="0 0 0" axis="0 1 0" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.85 0.35 0.19 1" mesh="robot/shin_fork"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.22 0.22 0.24 1" mesh="robot/foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/foot_pads"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/shin_caps"/>
+            <geom name="robot/shin_1_collision" size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+            <geom name="robot/foot_1_0_collision" size="0.004" pos="0.068 0 0" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_1_1_collision" size="0.003" pos="0.0679 0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_1_2_collision" size="0.003" pos="0.0679 0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_1_3_collision" size="0.003" pos="0.0679 -0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_1_4_collision" size="0.003" pos="0.0679 -0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <site name="robot/foot_1" pos="0.072 0 0" quat="0.707107 0 0.707107 0" size="0.006"/>
+            <body name="robot/sole_1" pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <body name="robot/hip_2" pos="-0.0228673 0.0703782 0" quat="0.587785 0 0 0.809017">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="robot/yaw_2" pos="0 0 0" axis="0 0 1" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_bracket"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/hip_motors"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_motor_cover"/>
+        <geom name="robot/hip_2_collision" size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" condim="1" group="3" rgba="0.87 0.8 0.66 1"/>
+        <body name="robot/thigh_2" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197584 0.707567 0.00188137 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="robot/pitch_2" pos="0 0 0" axis="0 1 0" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_link"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/thigh_motor"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_motor_cover"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/thigh_caps"/>
+          <geom name="robot/thigh_2_collision" size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+          <body name="robot/shin_2" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="robot/knee_2" pos="0 0 0" axis="0 1 0" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.85 0.35 0.19 1" mesh="robot/shin_fork"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.22 0.22 0.24 1" mesh="robot/foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/foot_pads"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/shin_caps"/>
+            <geom name="robot/shin_2_collision" size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+            <geom name="robot/foot_2_0_collision" size="0.004" pos="0.068 0 0" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_2_1_collision" size="0.003" pos="0.0679 0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_2_2_collision" size="0.003" pos="0.0679 0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_2_3_collision" size="0.003" pos="0.0679 -0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_2_4_collision" size="0.003" pos="0.0679 -0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <site name="robot/foot_2" pos="0.072 0 0" quat="0.707107 0 0.707107 0" size="0.006"/>
+            <body name="robot/sole_2" pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <body name="robot/hip_3" pos="-0.074 0 0" quat="0 0 0 1">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="robot/yaw_3" pos="0 0 0" axis="0 0 1" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_bracket"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/hip_motors"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_motor_cover"/>
+        <geom name="robot/hip_3_collision" size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" condim="1" group="3" rgba="0.87 0.8 0.66 1"/>
+        <body name="robot/thigh_3" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197584 0.707567 0.00188137 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="robot/pitch_3" pos="0 0 0" axis="0 1 0" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_link"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/thigh_motor"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_motor_cover"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/thigh_caps"/>
+          <geom name="robot/thigh_3_collision" size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+          <body name="robot/shin_3" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="robot/knee_3" pos="0 0 0" axis="0 1 0" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.85 0.35 0.19 1" mesh="robot/shin_fork"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.22 0.22 0.24 1" mesh="robot/foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/foot_pads"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/shin_caps"/>
+            <geom name="robot/shin_3_collision" size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+            <geom name="robot/foot_3_0_collision" size="0.004" pos="0.068 0 0" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_3_1_collision" size="0.003" pos="0.0679 0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_3_2_collision" size="0.003" pos="0.0679 0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_3_3_collision" size="0.003" pos="0.0679 -0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_3_4_collision" size="0.003" pos="0.0679 -0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <site name="robot/foot_3" pos="0.072 0 0" quat="0.707107 0 0.707107 0" size="0.006"/>
+            <body name="robot/sole_3" pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <body name="robot/hip_4" pos="-0.0228673 -0.0703782 0" quat="-0.587785 0 0 0.809017">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="robot/yaw_4" pos="0 0 0" axis="0 0 1" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_bracket"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/hip_motors"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_motor_cover"/>
+        <geom name="robot/hip_4_collision" size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" condim="1" group="3" rgba="0.87 0.8 0.66 1"/>
+        <body name="robot/thigh_4" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197584 0.707567 0.00188137 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="robot/pitch_4" pos="0 0 0" axis="0 1 0" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_link"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/thigh_motor"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_motor_cover"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/thigh_caps"/>
+          <geom name="robot/thigh_4_collision" size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+          <body name="robot/shin_4" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="robot/knee_4" pos="0 0 0" axis="0 1 0" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.85 0.35 0.19 1" mesh="robot/shin_fork"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.22 0.22 0.24 1" mesh="robot/foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/foot_pads"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/shin_caps"/>
+            <geom name="robot/shin_4_collision" size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+            <geom name="robot/foot_4_0_collision" size="0.004" pos="0.068 0 0" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_4_1_collision" size="0.003" pos="0.0679 0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_4_2_collision" size="0.003" pos="0.0679 0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_4_3_collision" size="0.003" pos="0.0679 -0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_4_4_collision" size="0.003" pos="0.0679 -0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <site name="robot/foot_4" pos="0.072 0 0" quat="0.707107 0 0.707107 0" size="0.006"/>
+            <body name="robot/sole_4" pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+      <body name="robot/hip_5" pos="0.0598673 -0.0434961 0" quat="-0.951057 0 0 0.309017">
+        <inertial pos="0.02638 -0.00014 -0.00014" quat="0.501491 0.498902 0.494201 0.50534" mass="0.04706" diaginertia="2.2026e-05 2.19372e-05 4.82686e-06"/>
+        <joint name="robot/yaw_5" pos="0 0 0" axis="0 0 1" range="-1.29154 1.29154" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_bracket"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/hip_motors"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/hip_motor_cover"/>
+        <geom name="robot/hip_5_collision" size="0.03625 0.0145 0.0145" pos="0.0265 0 0" type="box" condim="1" group="3" rgba="0.87 0.8 0.66 1"/>
+        <body name="robot/thigh_5" pos="0.037 0 0">
+          <inertial pos="0.04195 -0.00021 3e-05" quat="-0.00197584 0.707567 0.00188137 0.706641" mass="0.03224" diaginertia="1.4362e-05 1.23282e-05 4.55925e-06"/>
+          <joint name="robot/pitch_5" pos="0 0 0" axis="0 1 0" range="-1.91986 2.0944" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_link"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.13 0.13 0.14 1" mesh="robot/thigh_motor"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.87 0.8 0.66 1" mesh="robot/thigh_motor_cover"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/thigh_caps"/>
+          <geom name="robot/thigh_5_collision" size="0.0395 0.0145 0.0135" pos="0.03 0 0" type="box" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+          <body name="robot/shin_5" pos="0.044 0 0">
+            <inertial pos="0.04077 0 0.00218" quat="0 0.705024 0 0.709184" mass="0.01716" diaginertia="1.43203e-05 1.3565e-05 4.75667e-06"/>
+            <joint name="robot/knee_5" pos="0 0 0" axis="0 1 0" range="-1.74533 1.74533" actuatorfrcrange="-0.52 0.52" armature="0.0016" damping="0.0039" frictionloss="0.019"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.85 0.35 0.19 1" mesh="robot/shin_fork"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.22 0.22 0.24 1" mesh="robot/foot"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/foot_pads"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.11 0.62 0.46 1" mesh="robot/shin_caps"/>
+            <geom name="robot/shin_5_collision" size="0.008 0.024" pos="0.036 0 0" quat="0.707107 0 0.707107 0" type="cylinder" condim="1" group="3" rgba="0.11 0.62 0.46 1"/>
+            <geom name="robot/foot_5_0_collision" size="0.004" pos="0.068 0 0" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_5_1_collision" size="0.003" pos="0.0679 0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_5_2_collision" size="0.003" pos="0.0679 0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_5_3_collision" size="0.003" pos="0.0679 -0.0198 0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <geom name="robot/foot_5_4_collision" size="0.003" pos="0.0679 -0.0198 -0.0198" condim="4" group="3" priority="1" friction="0.8" rgba="0.1 0.6 0.5 1"/>
+            <site name="robot/foot_5" pos="0.072 0 0" quat="0.707107 0 0.707107 0" size="0.006"/>
+            <body name="robot/sole_5" pos="0.072 0 0" quat="0.707107 0 0.707107 0"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <general name="robot/yaw_1" joint="robot/yaw_1" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/pitch_1" joint="robot/pitch_1" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/knee_1" joint="robot/knee_1" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/yaw_2" joint="robot/yaw_2" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/pitch_2" joint="robot/pitch_2" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/knee_2" joint="robot/knee_2" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/yaw_3" joint="robot/yaw_3" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/pitch_3" joint="robot/pitch_3" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/knee_3" joint="robot/knee_3" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/yaw_4" joint="robot/yaw_4" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/pitch_4" joint="robot/pitch_4" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/knee_4" joint="robot/knee_4" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/yaw_5" joint="robot/yaw_5" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/pitch_5" joint="robot/pitch_5" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+    <general name="robot/knee_5" joint="robot/knee_5" forcelimited="true" forcerange="-0.52 0.52" actlimited="false" actearly="true" dyntype="dcmotor" dynprm="0 0 0 0 0 0 0 0 0 0" gaintype="dcmotor" biastype="dcmotor" gainprm="3.452 0.3706 0 0 14.3869 0 0 5 1"/>
+  </actuator>
+
+  <sensor>
+    <gyro site="robot/imu" name="robot/imu_ang_vel"/>
+    <velocimeter site="robot/imu" name="robot/imu_lin_vel"/>
+    <contact geom1="robot/foot_1_0_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_1_0_collision_found"/>
+    <contact geom1="robot/foot_1_0_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_1_0_collision_force"/>
+    <contact geom1="robot/foot_1_1_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_1_1_collision_found"/>
+    <contact geom1="robot/foot_1_1_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_1_1_collision_force"/>
+    <contact geom1="robot/foot_1_2_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_1_2_collision_found"/>
+    <contact geom1="robot/foot_1_2_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_1_2_collision_force"/>
+    <contact geom1="robot/foot_1_3_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_1_3_collision_found"/>
+    <contact geom1="robot/foot_1_3_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_1_3_collision_force"/>
+    <contact geom1="robot/foot_1_4_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_1_4_collision_found"/>
+    <contact geom1="robot/foot_1_4_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_1_4_collision_force"/>
+    <contact geom1="robot/foot_2_0_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_2_0_collision_found"/>
+    <contact geom1="robot/foot_2_0_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_2_0_collision_force"/>
+    <contact geom1="robot/foot_2_1_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_2_1_collision_found"/>
+    <contact geom1="robot/foot_2_1_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_2_1_collision_force"/>
+    <contact geom1="robot/foot_2_2_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_2_2_collision_found"/>
+    <contact geom1="robot/foot_2_2_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_2_2_collision_force"/>
+    <contact geom1="robot/foot_2_3_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_2_3_collision_found"/>
+    <contact geom1="robot/foot_2_3_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_2_3_collision_force"/>
+    <contact geom1="robot/foot_2_4_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_2_4_collision_found"/>
+    <contact geom1="robot/foot_2_4_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_2_4_collision_force"/>
+    <contact geom1="robot/foot_3_0_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_3_0_collision_found"/>
+    <contact geom1="robot/foot_3_0_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_3_0_collision_force"/>
+    <contact geom1="robot/foot_3_1_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_3_1_collision_found"/>
+    <contact geom1="robot/foot_3_1_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_3_1_collision_force"/>
+    <contact geom1="robot/foot_3_2_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_3_2_collision_found"/>
+    <contact geom1="robot/foot_3_2_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_3_2_collision_force"/>
+    <contact geom1="robot/foot_3_3_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_3_3_collision_found"/>
+    <contact geom1="robot/foot_3_3_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_3_3_collision_force"/>
+    <contact geom1="robot/foot_3_4_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_3_4_collision_found"/>
+    <contact geom1="robot/foot_3_4_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_3_4_collision_force"/>
+    <contact geom1="robot/foot_4_0_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_4_0_collision_found"/>
+    <contact geom1="robot/foot_4_0_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_4_0_collision_force"/>
+    <contact geom1="robot/foot_4_1_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_4_1_collision_found"/>
+    <contact geom1="robot/foot_4_1_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_4_1_collision_force"/>
+    <contact geom1="robot/foot_4_2_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_4_2_collision_found"/>
+    <contact geom1="robot/foot_4_2_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_4_2_collision_force"/>
+    <contact geom1="robot/foot_4_3_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_4_3_collision_found"/>
+    <contact geom1="robot/foot_4_3_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_4_3_collision_force"/>
+    <contact geom1="robot/foot_4_4_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_4_4_collision_found"/>
+    <contact geom1="robot/foot_4_4_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_4_4_collision_force"/>
+    <contact geom1="robot/foot_5_0_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_5_0_collision_found"/>
+    <contact geom1="robot/foot_5_0_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_5_0_collision_force"/>
+    <contact geom1="robot/foot_5_1_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_5_1_collision_found"/>
+    <contact geom1="robot/foot_5_1_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_5_1_collision_force"/>
+    <contact geom1="robot/foot_5_2_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_5_2_collision_found"/>
+    <contact geom1="robot/foot_5_2_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_5_2_collision_force"/>
+    <contact geom1="robot/foot_5_3_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_5_3_collision_found"/>
+    <contact geom1="robot/foot_5_3_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_5_3_collision_force"/>
+    <contact geom1="robot/foot_5_4_collision" body2="terrain" reduce="netforce" name="feet_contact_foot_5_4_collision_found"/>
+    <contact geom1="robot/foot_5_4_collision" body2="terrain" data="force" reduce="netforce" name="feet_contact_foot_5_4_collision_force"/>
+    <contact geom1="robot/hip_1_collision" body2="terrain" name="leg_ground_hip_1_collision_found"/>
+    <contact geom1="robot/hip_1_collision" body2="terrain" data="force" name="leg_ground_hip_1_collision_force"/>
+    <contact geom1="robot/thigh_1_collision" body2="terrain" name="leg_ground_thigh_1_collision_found"/>
+    <contact geom1="robot/thigh_1_collision" body2="terrain" data="force" name="leg_ground_thigh_1_collision_force"/>
+    <contact geom1="robot/shin_1_collision" body2="terrain" name="leg_ground_shin_1_collision_found"/>
+    <contact geom1="robot/shin_1_collision" body2="terrain" data="force" name="leg_ground_shin_1_collision_force"/>
+    <contact geom1="robot/hip_2_collision" body2="terrain" name="leg_ground_hip_2_collision_found"/>
+    <contact geom1="robot/hip_2_collision" body2="terrain" data="force" name="leg_ground_hip_2_collision_force"/>
+    <contact geom1="robot/thigh_2_collision" body2="terrain" name="leg_ground_thigh_2_collision_found"/>
+    <contact geom1="robot/thigh_2_collision" body2="terrain" data="force" name="leg_ground_thigh_2_collision_force"/>
+    <contact geom1="robot/shin_2_collision" body2="terrain" name="leg_ground_shin_2_collision_found"/>
+    <contact geom1="robot/shin_2_collision" body2="terrain" data="force" name="leg_ground_shin_2_collision_force"/>
+    <contact geom1="robot/hip_3_collision" body2="terrain" name="leg_ground_hip_3_collision_found"/>
+    <contact geom1="robot/hip_3_collision" body2="terrain" data="force" name="leg_ground_hip_3_collision_force"/>
+    <contact geom1="robot/thigh_3_collision" body2="terrain" name="leg_ground_thigh_3_collision_found"/>
+    <contact geom1="robot/thigh_3_collision" body2="terrain" data="force" name="leg_ground_thigh_3_collision_force"/>
+    <contact geom1="robot/shin_3_collision" body2="terrain" name="leg_ground_shin_3_collision_found"/>
+    <contact geom1="robot/shin_3_collision" body2="terrain" data="force" name="leg_ground_shin_3_collision_force"/>
+    <contact geom1="robot/hip_4_collision" body2="terrain" name="leg_ground_hip_4_collision_found"/>
+    <contact geom1="robot/hip_4_collision" body2="terrain" data="force" name="leg_ground_hip_4_collision_force"/>
+    <contact geom1="robot/thigh_4_collision" body2="terrain" name="leg_ground_thigh_4_collision_found"/>
+    <contact geom1="robot/thigh_4_collision" body2="terrain" data="force" name="leg_ground_thigh_4_collision_force"/>
+    <contact geom1="robot/shin_4_collision" body2="terrain" name="leg_ground_shin_4_collision_found"/>
+    <contact geom1="robot/shin_4_collision" body2="terrain" data="force" name="leg_ground_shin_4_collision_force"/>
+    <contact geom1="robot/hip_5_collision" body2="terrain" name="leg_ground_hip_5_collision_found"/>
+    <contact geom1="robot/hip_5_collision" body2="terrain" data="force" name="leg_ground_hip_5_collision_force"/>
+    <contact geom1="robot/thigh_5_collision" body2="terrain" name="leg_ground_thigh_5_collision_found"/>
+    <contact geom1="robot/thigh_5_collision" body2="terrain" data="force" name="leg_ground_thigh_5_collision_force"/>
+    <contact geom1="robot/shin_5_collision" body2="terrain" name="leg_ground_shin_5_collision_found"/>
+    <contact geom1="robot/shin_5_collision" body2="terrain" data="force" name="leg_ground_shin_5_collision_force"/>
+    <contact geom1="robot/base_0_collision" body2="terrain" name="base_ground_base_0_collision_found"/>
+    <contact geom1="robot/base_0_collision" body2="terrain" data="force" name="base_ground_base_0_collision_force"/>
+    <contact geom1="robot/base_1_collision" body2="terrain" name="base_ground_base_1_collision_found"/>
+    <contact geom1="robot/base_1_collision" body2="terrain" data="force" name="base_ground_base_1_collision_force"/>
+    <contact subtree1="robot/base_link" subtree2="robot/base_link" name="self_collision_base_link_found"/>
+    <contact subtree1="robot/base_link" subtree2="robot/base_link" data="force" name="self_collision_base_link_force"/>
+  </sensor>
+
+  <keyframe>
+    <key name="init_state" qpos="0 0 0.094 1 0 0 0 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27" ctrl="0 0.3 1.27 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27 0 0.3 1.27"/>
+  </keyframe>
+</mujoco>

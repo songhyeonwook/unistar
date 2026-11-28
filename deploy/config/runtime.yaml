@@ -1,0 +1,108 @@
+# unistar 실기 런타임 설정 (정책 밖: 제어 주기, 게인 전환, 상태 기계, 안전 감시, IMU)
+# 정책 자체 값(관측·행동·명령 범위)은 deploy/models/<mode>.json에 있고 여기서 바꾸지 않는다.
+
+loop:
+  rate_hz: 50                  # 학습 step_dt 0.02 s
+  print_every_s: 5.0
+
+obs:                           # 관측 (SPEC 3.3). 학습 지연: 중력 0~1, 관절 속도 1 정책 스텝 (json obs.train_delays)
+  joint_vel_pad_steps: 0       # 관절 속도에 이만큼 이전 정책 스텝의 측정값을 넣는다 (0 / 1 / auto). 런타임은 학습 지연을 흉내 내지 않는다
+                               #   (실기 Present Velocity는 펌웨어 필터로 이미 약 30 ms 늦음, BAM). hw_check.py vel_lag 측정이
+                               #   10 ms 미만일 때만 1 (학습 20 ms에 맞춤). auto: 실기는 servo.yaml velocity_lag_ms, sim은 --vel-lag-ms로 고름
+  joint_vel_pad_below_ms: 10   # auto 기준
+  joint_vel_pad_per_policy:    # 정책별 값 (위 값보다 우선, 0 / 1 / auto). sim2sim (biped it 27000, 64 seed): 10 ms 패딩 없음 63/64,
+    biped: 0                   #   10 ms + 패딩 1 (= 30 ms) 53/64 -> biped는 신선한 쪽이 낫다. walk·roll·posture는 지연에 둔감
+                               # 중력(IMU)·명령 지연은 패딩하지 않는다 (물리 지연)
+
+gains:                         # 부드러운 시작: 지금 자세에 목표 고정 -> P p_low -> p_high (machine.p_ramp_s) -> p_high로 보간
+  p_low: 150                   # 부드러운 시작 첫 P (목표 = 잰 자세라 오차 0, 값이 작아도 처지지 않음)
+  p_high: 1000                 # 학습 모델 값 (unistar_rl/robot.py FIRMWARE_P_GAIN). 바꾸면 분포 밖
+
+machine:
+  p_ramp_s: 1.0                # 부드러운 시작 P 올리는 시간 [s] (목표 고정). Open Duck turn_on의 'P 계단'은 sim에서 8 rad/s로 튐
+  hold_ramp_speed: 1.0         # HOLD 자세 보간 최대 관절 속도 [rad/s]
+  hold_settle_s: 0.5           # 보간 끝난 뒤 대기
+  hold_pose_tol: 0.1           # HOLD 도착 판정 관절 오차 [rad]
+  level_gz: -0.95              # 5족 수평 판정 g_b,z
+  still_gyro: 0.3              # 정지 판정 자이로 노름 [rad/s]
+  stand_timeout_s: 6.0         # 일어서기 시간 초과 -> 눕기 (sim 중앙 1.0 s)
+  lie_done_s: 0.5              # 엎드림 유지 시간 -> HOLD
+  lie_height_max: 0.11         # 엎드림 판정 FK 몸통 높이 [m] (5족 0.085)
+  contact_eps: 0.006           # stood_up 발 접지 대리: 최저점에서 이 안이면 접지 [m]
+  stood_up_hold_steps: 8       # 학습 0.1 s = 5. 대리값(FK 접지·추정기 속도) 여유로 8 (sim에서 참값보다 중앙 0.04 s 늦게 넘김)
+  walk_idle_rest_s: 0          # 0 = 끔 (2026-11-28 걷기 v4: 정지 명령에서 다섯 발로 0.18 N·m 서기 -> 옛 yaw 한계 버팀 우회 불필요). 켜면 정지 명령이 이만큼 이어질 때 HOLD
+  allow_roll: false            # ROLL 기본 금지 (실기 확인 전). 2026-11-28 재학습(roll 2026-11-28_13-05-52)부터 시작 상태는 일어선 직후 25%
+                               #   + 땅에 선 정지 약 37.5% (ROLL_POSE, 몸통 0.195 m) + 0.23 m 낙하 약 37.5%. sim2sim roll_settled(실기 진입
+                               #   경로) 3.11·4.0.1 8/8 생존 (it 24800, PROVISIONAL). 최종 체크포인트로 roll_settled 통과 + 실기 점검 뒤에 true
+  biped_max_vel_lag_ms: 35     # 실기 biped(일어서기 포함) 관절 속도 지연(측정 + 패딩) 상한의 바깥 한계 (학습 20 ms)
+  biped_vel_lag_default_ms: 20 # 실제 상한 = min(위 값, models/biped_vel_lag_limit.json 측정값: tests/test_d_sim2sim.py --lag-sweep,
+                               #   같은 biped 체크포인트일 때만). 측정 없으면 이 값 (= 학습 20 ms). sim2sim 5 s 서 있음 (기준 85%):
+                               #   it 27000 25 ms 58/64·30 ms 54/64, it 28200 25 ms 27/32 (3.11)·26/32 (4.0.1), 30 ms 23/32·24/32
+  roll_upright_gz: 0.3         # ROLL 진입: 원판이 서 있음 |g_b,z| < 이 값
+  joint_limit_margin: 0.0      # 관절 목표 자르기 여유 [rad] (URDF 한계에서 안쪽으로)
+
+safety:                        # SPEC 10.4
+  max_joint_vel: 10.8          # XL330 무부하 최고속도 [rad/s]
+  overspeed_steps: 3           # 이만큼 연속이면 고장
+  hard_joint_vel: 12.0         # 한 번이라도 넘으면 고장
+  temp_warn: 60                # [°C] Present Temperature (146, 느린 읽기)
+  temp_fault: 65               # 펌웨어 한계 70
+  voltage_min: 4.6             # 서보 입력 전압 [V] 경고 하한 (학습 전원 DR 5 V x 0.92~1.02 = 4.6~5.1 V)
+  voltage_max: 5.2             #   경고 상한 (DR 상한 5.1 + 분해능 0.1 V). Vin > 4.84 V면 PWM 100% 멈춤 토크가 0.52 N·m를 넘는다
+  voltage_fault_s: 1.0         #   위 범위 밖이 이 시간 넘게 이어지면 고장 (느린 읽기 약 0.2 s마다: 순간 강하 한 번으로는 끄지 않음)
+  voltage_fault_min: 4.3       #   이 아래 / 위면 바로 고장 (XL330 Min Voltage Limit 3.5 V 전에)
+  voltage_fault_max: 5.8
+  load:                        # 부하·발열 감시 (SPEC 10.6, unistar_runtime/servo_load.py): Present PWM -> 상 전류·토크 추정
+                               #   I = (PWM/885 x Vin - Ke ω)/R, τ = Kt I. Present Current(입력 쪽 전류)는 기록만, 판정에 안 씀
+    kt: 0.3706                 # [N·m/A] (BAM, unistar_rl/robot.py)
+    ke: 0.3706                 # [V·s/rad]
+    resistance: 3.452          # [Ω]
+    pwm_full: 885              # PWM 100%
+    v_nominal: 5.0             # 입력 전압을 아직 못 읽었을 때 [V]
+    rms_window_s: 10.0         # 창 RMS 토크
+    rms_warn_nm: 0.25          #   > 이 값이면 경고 (ROBOTIS 연속 부하 지침 ~1/5 정지 토크 ≈ 0.1 N·m)
+    tau_high_nm: 0.4           # |τ| > 이 값이
+    tau_high_warn_s: 2.0       #   이 시간 넘게 이어지면 경고
+    tau_high_fault_s: 0        #   (> 0이면) 이 시간 넘으면 고장. 기본 끔 (아래 멈춤 고장이 대신)
+    stall_tau_nm: 0.45         # 멈춤 고장: |τ| > 이 값 또는 |PWM| >= stall_pwm_frac x 885 가
+    stall_pwm_frac: 0.95       #
+    stall_fault_s: 3.0         #   이 시간 넘게 이어지면 고장 (SAFE). sim2sim 모든 경우 최장 연속 0.82 s. 0 = 끔
+    tau_limit_nm: 0.52         # 정지 토크. 넘는 스텝(역구동 제동·충격)을 세고 경고 (막을 수 없음)
+    thermal_r_k_per_w: 8.0     # 1차 열 모델 (기록용) 열저항 [K/W]. TODO: hw_check.py thermal로 맞춤
+    thermal_tau_s: 120.0       #   열 시정수 [s]. TODO: 같음
+    thermal_rise_warn_k: 0     #   (> 0이면) 온도 상승 추정이 이 값을 넘으면 경고. 기본 끔 (값 보정 전)
+    warn_every_s: 2.0          # 같은 종류 경고 간격
+  loop_warn_ms: 25
+  loop_fault_ms: 40
+  comm_fail_max: 2             # Sync Read / Sync Write 연속 실패
+  slow_max_age_s: 1.0          # 느린 묶음(전압·온도 / 토크 켬·Hardware Error / 워치독) 하나가 이 시간 넘게 못 읽히면 고장 (토크 켠 동안, 주기 0.2 s)
+  fd_check: true               # 위치 차분 속도도 과속 판정 (max_joint_vel x overspeed_steps 연속 -> 고장, hard_joint_vel 1회는 경고)
+  imu_max_age_s: 0.1           # IMU 값 나이 고장
+  imu_warn_age_s: 0.025        # 경고: 이 나이를 imu_warn_steps 연속 넘으면 (학습 중력 지연 0~20 ms). 나이는 매 스텝 로그 imu_age
+  imu_warn_steps: 5
+  imu_accel_check: true        # IMU 중력 g_b vs 가속도계 -a/|a| (쿼터니언 규약·장착 오류 감시, 수평에서는 안 보이는 오류)
+  imu_accel_tol: 0.5           # 조용함 판정: ||a| - 9.81| < 이 값 [m/s²]
+  imu_still_gyro: 0.3          #              |자이로| < 이 값 [rad/s]
+  imu_accel_angle_deg: 10      # 조용할 때 두 방향 차 > 이 값이
+  imu_accel_fault_s: 0.2       #   이 시간 넘게 쌓이면 고장
+  imu_gyro_check: true         # 움직이는 동안: g_b 변화 vs 자이로 적분 (ġ = -ω × g). 켤레 쿼터니언·값 순서 오류 감시
+  imu_gyro_window: 10          # 창 [스텝] (0.2 s)
+  imu_gyro_min_rot_deg: 20     # 창 안 회전이 이 이상일 때만 판정
+  imu_gyro_err_deg: 15         # 예측 vs 측정 각 차 > max(이 값, 회전 x 0.5)이면 나쁜 창
+  imu_gyro_bad_steps: 5        # 나쁜 창 연속 횟수 -> 고장
+
+teleop:
+  stdin_keepalive_s: 0         # >0: 표준입력 조종에서 이 시간 동안 아무 줄(빈 줄 포함)도 없으면 e-stop. 0 = 끔 (EOF는 항상 e-stop)
+
+imu:                           # myAHRS+ (Withrobot). TODO: 실기 장치·매뉴얼로 전부 확인
+  verified: false              # hw_check.py imu --tilt 통과 후 true. false면 실기에서 정책을 시작하지 않는다 (HOLD 보류)
+  checksum: xor                # '*' 앞 모든 글자('$' 포함) XOR, 16진 2자리 (myAHRS+ SDK). none = 검사 안 함
+  port: /dev/ttyACM1           # TODO: 장치 이름 (USB면 /dev/ttyACM*, UART면 /dev/serial0)
+  baudrate: 115200             # TODO
+  init_commands: "@mode,AC;@asc_out,QUATIMU;@divider,1"   # TODO: ASCII 연속 출력, 쿼터니언+IMU, 최대 출력률
+  line_prefix: "$QUATIMU"
+  fields: [seq, qx, qy, qz, qw, ax, ay, az, gx, gy, gz]    # myAHRS+ SDK 순서 (쿼터니언 x,y,z,w, 그 뒤 a·g·m·온도)
+  gyro_unit: deg/s             # deg/s 또는 rad/s
+  accel_unit: g                # g 또는 m/s2
+  down_world: [0, 0, -1]       # TODO: 쿼터니언 기준 월드의 '아래' (z 위쪽 (0,0,-1), NED라면 (0,0,1))
+  mount_rpy_deg: [0, 0, 0]     # TODO: IMU -> base_link 장착 회전 R_bi = Rz Ry Rx [deg] (SPEC 9.1 보정 절차)
