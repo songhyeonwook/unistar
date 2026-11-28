@@ -4,3 +4,7 @@ __pycache__/
 MUJOCO_LOG.TXT
 logs/
 wandb/
+.vscode/
+# 배포 이전 내보내기·넘겨주기 상태 백업 (재현용 로컬 보관)
+deploy/models/old_*
+unistar_rl/data/handoff_states_*.pt

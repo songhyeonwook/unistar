@@ -84,3 +84,30 @@ def terrain_levels_tracking(
   levels = terrain.terrain_levels.float()
   return {"mean": torch.mean(levels), "max": torch.max(levels),
           "track_score": torch.mean(score)}
+
+
+class reward_ramp_from_start:
+  """mjlab reward_curriculum과 같지만 단계 step을 '이 프로세스가 처음 호출된 시점'부터 센다 (2026-11-28).
+
+  체크포인트에서 이어 학습하면 env.common_step_counter가 iteration x 24부터 시작해서 mjlab
+  reward_curriculum의 단계(예: 24 x 1000)를 첫 호출에 모두 지나 버린다 -> 서보 보호 벌점이 25%가 아니라
+  처음부터 100%로 들어갔다 (스모크 학습에서 확인).
+  """
+
+  def __init__(self, cfg, env):
+    from mjlab.envs.mdp.curriculums import _validate_stages
+    self._term_cfg = env.reward_manager.get_term_cfg(cfg.params["reward_name"])
+    _validate_stages(self._term_cfg, cfg.params["reward_name"], cfg.params["stages"])
+    self._start: int | None = None
+    self._last = 0
+
+  def __call__(self, env, env_ids, reward_name, stages):
+    from mjlab.envs.mdp.curriculums import _apply_stages
+    del env_ids, reward_name
+    now = int(env.common_step_counter)
+    # 첫 호출은 환경 생성 때(카운터 0)이고, 이어 학습하면 그 뒤 카운터가 iteration x 24로 뛴다.
+    # 호출 사이 간격은 에피소드 길이(<= 1000 스텝)보다 작으므로 5000 넘게 뛰면 기준점을 다시 잡는다.
+    if self._start is None or now - self._last > 5000:
+      self._start = now
+    self._last = now
+    return _apply_stages(self._term_cfg, now - self._start, stages)

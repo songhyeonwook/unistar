@@ -32,13 +32,13 @@ register_mjlab_task(
   task_id="Unistar-Biped-Flat",     # 2족 보행 (평지, 외력 DR)
   env_cfg=unistar_biped_env_cfg(),
   play_env_cfg=unistar_biped_env_cfg(play=True),
-  rl_cfg=unistar_ppo_runner_cfg("unistar_biped"),
+  rl_cfg=unistar_ppo_runner_cfg("unistar_biped", entropy_coef=0.005),   # 발 들기 학습 중 std 0.59 -> 0.81 (v3)
   runner_cls=VelocityOnPolicyRunner,
 )
 register_mjlab_task(
   task_id="Unistar-Roll-Flat",      # 롤링 (평지, 외력 DR)
   env_cfg=unistar_roll_env_cfg(),
   play_env_cfg=unistar_roll_env_cfg(play=True),
-  rl_cfg=unistar_ppo_runner_cfg("unistar_roll", entropy_coef=0.003),
+  rl_cfg=unistar_ppo_runner_cfg("unistar_roll", entropy_coef=0.003, mirror=True),   # 좌우 거울 증강
   runner_cls=VelocityOnPolicyRunner,
 )

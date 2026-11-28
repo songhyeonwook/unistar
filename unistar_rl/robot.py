@@ -47,7 +47,10 @@ FIRMWARE_P_GAIN = 1000     # DYNAMIXEL Position P Gain 레지스터 값
 
 # 레지스터 P -> 전압 게인 [V/rad].
 #   duty = (P / 256) * err_tick / 885,  err_tick = err_rad * 4096 / 2π
-#   (BAM이 XL330에서 실측한 나눗셈 계수는 256. e-manual은 128로 적혀 있음 -> 실기 검증 필요)
+#   나눗셈 계수 256 확인 (2026-11-28): BAM XL330 원자료 358개(P=50~300)의 준정적 샘플 4.7만 개에서
+#   D = P*err_tick/PresentPWM 중앙값 257 (p10~p90 255.7~259.7). e-manual의 128은 맞지 않는다.
+#   bam/dynamixel/actuator.py: XL330_KP_DIVISOR = 256 ("Empirically observed ... manual mentions 128").
+#   오픈덕·microduck(XL330 x14, mjlab+BAM)도 같은 식. P=1000은 검증 범위 밖이라 실기에서 한 번 확인할 것.
 XL330_KP_VOLT = FIRMWARE_P_GAIN / 256 * (4096 / (2 * math.pi)) / 885 * SUPPLY_VOLTAGE
 STALL_TORQUE = SUPPLY_VOLTAGE * XL330_KT / XL330_R  # ≈ 0.537 N·m (데이터시트 0.52)
 # 토크 상한 (전류 제한에 해당): 반동·충격으로 관절이 밀릴 때(역기전력으로 제동)도 이 이상은 내지 않는다.
@@ -66,11 +69,23 @@ XL330_ACTUATOR_CFG = BuiltinDcMotorActuatorCfg(
   armature=XL330_ARMATURE,
   frictionloss=XL330_FRICTION,
   viscous_damping=XL330_VISCOUS,
-  # Pi Zero 2 W -> USB -> OpenRB-150 -> TTL 버스 지연 + 서보 내부 지연(BAM 6~10 ms).
-  # 물리 스텝(5 ms) 단위: 1~4 = 5~20 ms
-  delay_min_lag=1,
-  delay_max_lag=4,
+  # Pi Zero 2 W -> USB -> OpenRB-150 -> TTL 버스 지연 + 서보 내부 지연(BAM command_delay 6~10 ms).
+  # 물리 스텝(5 ms) 단위: 2~6 = 10~30 ms, 지연은 대부분 유지 (2026-11-28, 이전 1~4를 매 스텝 다시 뽑음).
+  # microduck·mjlab_microban(XL330)은 3~6. 실측(쓰기 -> Present PWM 변화) 뒤에 좁힌다.
+  delay_min_lag=2,
+  delay_max_lag=6,
+  delay_hold_prob=0.9,
 )
+
+# 관절 목표 범위 (2026-11-28): URDF 한계에서 0.05 rad 안쪽. 행동이 잘리지 않아 목표가 한계 밖으로 나가면
+# 서보가 한계에서 전압 포화로 계속 민다 (걷기 정지 명령에서 yaw 4개가 ±1.29에 박혀 0.52 N·m 유지,
+# microduck의 "hip_yaw slammed to ±limit"과 같은 현상). 실기에서는 같은 값을 서보 Min/Max Position Limit
+# (주소 52/48)에 넣어 펌웨어도 목표를 자르게 한다. 모드별 기본 자세(2족·롤링)는 모두 이 범위 안이다.
+JOINT_TARGET_CLIP = {
+  r"yaw_\d": (-1.24, 1.24),      # 한계 ±1.2915
+  r"pitch_\d": (-1.87, 2.04),    # 한계 -1.9199 ~ 2.0944
+  r"knee_\d": (-1.69, 1.69),     # 한계 ±1.7453
+}
 
 ##
 # 기본 자세 (서 있기): 정강이가 수직, 몸통 바닥 지상고 약 66 mm
@@ -106,9 +121,13 @@ COLLISION_CFG = CollisionCfg(
   geom_names_expr=(r".*_collision",),
   contype=1,
   conaffinity=1,
-  condim={_FOOT: 3, r".*_collision": 1},  # 발 외에는 마찰 없음
+  # 발: condim 4 = 미끄럼 마찰 + 비틀림(수직축) 마찰 (2026-11-27).
+  # condim 3에서는 패드 구 하나로 한 발 지지할 때 수직축 저항이 0이라, 0.03 N·m만 걸려도 1 s에 6 rad/s로
+  # 돈다 (2족에서 발을 들자마자 수직축으로 돌며 넘어진 원인 후보). 실제 발은 지름 26 mm 원판이라
+  # 비틀림 계수 ≈ (2/3)·μ·R = (2/3)·0.8·0.013 ≈ 0.007 m. 기본 0.005, DR 0.002~0.008 (walk_env_cfg).
+  condim={_FOOT: 4, r".*_collision": 1},  # 발 외에는 마찰 없음
   priority={_FOOT: 1, ".*": 0},
-  friction={_FOOT: (0.8,)},
+  friction={_FOOT: (0.8, 0.005, 0.0001)},
 )
 
 

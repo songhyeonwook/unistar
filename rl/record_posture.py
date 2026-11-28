@@ -42,6 +42,8 @@ cfg.events["reset_posture"].params["mid_prob"] = 0.0
 # 평가: 과속 종료 기준이 커리큘럼으로 바뀌지 않게 하고, 과속으로 끊지 않은 채 몇 번 넘는지 센다
 cfg.curriculum = {}
 cfg.terminations.pop("joint_overspeed", None)
+cfg.terminations.pop("stood_up", None)   # 일어서기 성공 종료(학습용)는 녹화에서 끈다
+for _k in ("stood_up_bonus", "fail_overspeed"): cfg.rewards.pop(_k, None)
 cfg.viewer.width, cfg.viewer.height = 960, 540
 env = ManagerBasedRlEnv(cfg, device=dev, render_mode="rgb_array")
 agent = load_rl_cfg(task)

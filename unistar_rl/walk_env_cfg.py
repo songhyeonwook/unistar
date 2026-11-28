@@ -50,10 +50,12 @@ from unistar_rl.robot import (
   FOOT_GEOMS,
   FOOT_PADS,
   FOOT_SITES,
+  JOINT_TARGET_CLIP,
   LEG_IDS,
   NOMINAL_BASE_HEIGHT,
   STALL_TORQUE,
   XL330_MAX_SPEED,
+  XL330_TORQUE_LIMIT,
   get_unistar_robot_cfg,
 )
 
@@ -98,6 +100,17 @@ def make_terrains_cfg() -> TerrainGeneratorCfg:
     },
     add_lights=True,
   )
+
+
+def protect_ramp(weights: dict[str, float], start_frac: float = 0.25,
+                 steps: tuple[int, int] = (24 * 400, 24 * 1000)) -> dict[str, CurriculumTermCfg]:
+  """서보 보호 벌점 가중치를 25% -> 50% -> 100%로 올리는 커리큘럼 (microduck "smoothness after discovery").
+  steps는 env 스텝(iteration x 24), 이 프로세스의 첫 호출부터 센다 (이어서 학습해도 25%부터)."""
+  return {f"ramp_{name}": CurriculumTermCfg(
+    func=mdp.reward_ramp_from_start,
+    params={"reward_name": name, "stages": [
+      {"step": 0, "weight": w * start_frac}, {"step": steps[0], "weight": w * 0.5},
+      {"step": steps[1], "weight": w}]}) for name, w in weights.items()}
 
 
 def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBasedRlEnvCfg:
@@ -150,12 +163,17 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
   ##
   # WTW와 같게: 각속도 제외, 직전 행동 2개(a_t, a_t-1), 30프레임 이력 (사용자 결정 2026-11-25)
   actor_terms = {
+    # 관측 지연 (2026-11-28, microduck): IMU 0~1 스텝, 관절속도는 서보가 이동평균으로 계산해 1 스텝 고정
     "projected_gravity": ObservationTermCfg(
-      func=mdp.projected_gravity, noise=Unoise(n_min=-0.03, n_max=0.03)),
+      func=mdp.projected_gravity, noise=Unoise(n_min=-0.03, n_max=0.03),
+      delay_min_lag=0, delay_max_lag=1, delay_update_period=64),
     "joint_pos": ObservationTermCfg(
       func=mdp.joint_pos_rel, params={"biased": True}, noise=Unoise(n_min=-0.01, n_max=0.01)),
+    # XL330 Present Velocity는 펌웨어 필터로 ~30 ms 늦다 (BAM). 1스텝(20 ms) 고정으로 학습한 2족은 sim2sim에서
+    # 25 ms 84% / 30 ms 72%로 서기가 떨어졌다 (deploy lag sweep, 2026-11-28) -> 20~40 ms, 64스텝(1.3 s)마다 다시 뽑기.
     "joint_vel": ObservationTermCfg(
-      func=mdp.joint_vel_rel, noise=Unoise(n_min=-0.3, n_max=0.3)),
+      func=mdp.joint_vel_rel, noise=Unoise(n_min=-0.3, n_max=0.3), delay_min_lag=1, delay_max_lag=2,
+      delay_update_period=64),
     "actions": ObservationTermCfg(func=mdp.last_action),
     "prev_actions": ObservationTermCfg(func=mdp.prev_action),
     "twist": ObservationTermCfg(func=mdp.generated_commands, params={"command_name": "twist"}),
@@ -182,12 +200,15 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
   observations = {
     "actor": ObservationGroupCfg(terms=actor_terms, enable_corruption=True, history_length=30),
     "critic": ObservationGroupCfg(terms=critic_terms, enable_corruption=False),
-    # WTW식 추정기의 정답값 (정책 입력 아님): 몸통 선속도 3 + 발 마찰계수 1 (estimator.py)
+    # WTW식 추정기의 정답값 (정책 입력 아님): 몸통 선속도 3 + 발 마찰계수 1 + 몸통 회전 속도 1 (estimator.py)
+    # 회전 속도 (J, 2026-11-27): 정책이 몸이 도는 것을 알 수 없어 전진 중 -0.3~-0.6 rad/s로 돌았다.
+    # 자이로 값은 입력하지 않고, 추정기가 관절 이력으로 추정하도록 정답값으로만 쓴다. 자세·2족은 뺀다.
     "estimator_target": ObservationGroupCfg(terms={
       "base_lin_vel": ObservationTermCfg(
         func=mdp.builtin_sensor, params={"sensor_name": "robot/imu_lin_vel"}),
       "foot_friction": ObservationTermCfg(
         func=mdp.foot_friction, params={"asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_GEOMS)}),
+      "base_yaw_rate": ObservationTermCfg(func=mdp.base_yaw_rate),
     }, enable_corruption=False),
   }
 
@@ -195,8 +216,10 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
   # Actions: 기본 자세 + 0.4 rad * a  -> XL330 Goal Position
   ##
   actions = {
+    # 목표는 관절 한계 0.05 rad 안쪽으로 자른다 (robot.JOINT_TARGET_CLIP, 실기 Min/Max Position Limit과 같게)
     "joint_pos": JointPositionActionCfg(
-      entity_name="robot", actuator_names=(".*",), scale=0.4, use_default_offset=True),
+      entity_name="robot", actuator_names=(".*",), scale=0.4, use_default_offset=True,
+      clip=JOINT_TARGET_CLIP),
   }
 
   ##
@@ -205,7 +228,8 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
   commands: dict[str, CommandTermCfg] = {
     "twist": UniformVelocityCommandCfg(
       entity_name="robot", resampling_time_range=(4.0, 8.0),
-      rel_standing_envs=0.1, rel_heading_envs=0.2, heading_command=True,
+      # 정지 명령 0.1 -> 0.2 (걷기 v3, 2026-11-28): 정지 자세(다리 접기) 학습 표본이 적었다
+      rel_standing_envs=0.2, rel_heading_envs=0.2, heading_command=True,
       heading_control_stiffness=1.0, debug_vis=True,
       ranges=UniformVelocityCommandCfg.Ranges(
         lin_vel_x=(-0.4, 0.4), lin_vel_y=(-0.4, 0.4), ang_vel_z=(-2.0, 2.0),
@@ -218,6 +242,8 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
       body_height_range=(-0.01, 0.025),   # 몸을 높여 허벅지·배가 장애물에 닿지 않게
       # 패턴별 최대 속도는 고정값 대신 커리큘럼으로 찾는다 (WTW gaitwise curriculum)
       speed_curriculum=True,
+      # 접촉 준수 기준 0.7 -> 0.6 (L, 2026-11-27): 준수 0.55~0.82라 상한이 6000 it 내내 시작값에 묶였다
+      speed_curriculum_gait_threshold=0.6,
       pitch_range=(-0.15, 0.15), roll_range=(-0.15, 0.15)),   # 몸통 기울기 명령 (WTW)
   }
 
@@ -244,6 +270,10 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
       func=dr.geom_friction, mode="startup",
       params={"asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_GEOMS),
               "operation": "abs", "ranges": (0.4, 1.2), "shared_random": True}),
+    # 발 비틀림 마찰 계수 [m] (condim 4, robot.py) = μ x U(0.006, 0.010) (원판 발 (2/3)·μ·R, R 13 mm)
+    "foot_torsion": EventTermCfg(
+      func=mdp.foot_torsion_from_mu, mode="startup",
+      params={"asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_GEOMS), "ratio_range": (0.006, 0.010)}),
     "base_mass": EventTermCfg(  # 배터리·배선 편차
       func=dr.body_mass, mode="startup",
       params={"asset_cfg": SceneEntityCfg("robot", body_names=(BASE,)),
@@ -255,10 +285,10 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
     "encoder_bias": EventTermCfg(  # 서보 혼 조립 오차
       func=dr.encoder_bias, mode="startup",
       params={"asset_cfg": SceneEntityCfg("robot"), "bias_range": (-0.02, 0.02)}),
-    "servo_gain": EventTermCfg(  # P gain 환산 불확실성(BAM /256 vs e-manual /128) 일부
-      func=dr.pd_gains, mode="startup",
-      params={"asset_cfg": SceneEntityCfg("robot", actuator_names=(".*",)),
-              "kp_range": (0.75, 1.25), "kd_range": (1.0, 1.0), "operation": "scale"}),
+    # 서보 게인(개체 차이·P=1000 미검증) x 전원 전압(5 V 기준 4.6~5.1 V, 배선 강하) (2026-11-28)
+    "servo_gain": EventTermCfg(
+      func=mdp.servo_supply_gain, mode="startup",
+      params={"kp_range": (0.8, 1.2), "supply_range": (0.92, 1.02)}),
     "joint_friction": EventTermCfg(
       func=dr.joint_friction, mode="startup",
       params={"asset_cfg": robot_all, "operation": "scale", "ranges": (0.6, 1.6)}),
@@ -276,9 +306,13 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
     "track_lin_vel": RewardTermCfg(
       func=mdp.track_linear_velocity, weight=2.0,
       params={"command_name": "twist", "std": 0.1}),
+    # K (2026-11-27): 추정기가 회전을 정확히 맞히는데도(RMS 0.19) 전진 중 -0.2~-0.6 rad/s로 돌았다.
+    # yaw만 보는 추종 두 개 (좁은 std 0.25 x 2.0 + 넓은 std 0.6 x 1.0). 이전 mjlab 항(1.5, std 0.4)은
+    # 롤·피치 흔들림도 지수 안에 넣었다. 0.3 rad/s 치우침 손해: 이전 0.8/s -> 1.9/s, 0.6 rad/s에서도 기울기 유지.
     "track_ang_vel": RewardTermCfg(
-      func=mdp.track_angular_velocity, weight=1.5,
-      params={"command_name": "twist", "std": 0.4}),
+      func=mdp.track_yaw_rate, weight=2.0, params={"command_name": "twist", "std": 0.25}),
+    "track_ang_vel_wide": RewardTermCfg(
+      func=mdp.track_yaw_rate, weight=1.0, params={"command_name": "twist", "std": 0.6}),
     # 진행 보상 (2026-11-26, 사용자 승인): 명령 방향으로 조금만 움직여도 보상 (0~1).
     # 정밀 추종(std 0.1)만으로는 처음부터 학습할 때 제자리걸음에 머물렀다 (walk_cap_v2, 실제 속도 0)
     "lin_progress": RewardTermCfg(
@@ -317,10 +351,28 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
     "pose": RewardTermCfg(
       func=mdp.variable_posture, weight=0.5,
       params={"asset_cfg": robot_all, "command_name": "twist",
-              "std_standing": {r"yaw_\d": 0.05, r"(pitch|knee)_\d": 0.1},
+              # yaw 0.05는 크게 벗어나면 기울기가 0 -> 0.25 (2026-11-28, 정지 명령에서 yaw 한계 버팀)
+              "std_standing": {r"yaw_\d": 0.25, r"(pitch|knee)_\d": 0.1},
               "std_walking": {r"yaw_\d": 0.5, r"(pitch|knee)_\d": 0.6},
               "std_running": {r"yaw_\d": 0.5, r"(pitch|knee)_\d": 0.6},
               "walking_threshold": 0.02, "running_threshold": 1.0}),
+    # 정지 명령일 때 yaw가 기본 자세에서 벗어난 만큼 L1 벌점 (MuJoCo Playground·오픈덕 stand_still).
+    # 몸통 높이·기울기 명령은 pitch·knee로 만들므로 yaw만 본다.
+    "stand_still_yaw": RewardTermCfg(
+      func=mdp.stand_still_joint_deviation, weight=-1.0,
+      params={"command_name": "twist", "threshold": 0.02,
+              "asset_cfg": SceneEntityCfg("robot", joint_names=(r"yaw_\d",))}),
+    # pitch·knee는 0.3 rad 넘게 벗어난 만큼만 (몸통 높이·기울기 명령 범위는 허용). 걷기 v1이 정지 명령에서
+    # 다리 하나를 접어 올려 4족으로 섰다 (pose 보상은 지수 커널이라 크게 벗어나면 기울기 0, 2026-11-28).
+    # v2(-0.5, 0.4)로는 못 고침: 접은 채 초당 -0.9를 내며 버팀 (국소 최적) -> v3 -2.0, 0.3
+    "stand_still_legs": RewardTermCfg(
+      func=mdp.stand_still_joint_deviation, weight=-2.0,
+      params={"command_name": "twist", "threshold": 0.02, "deadband": 0.3,
+              "asset_cfg": SceneEntityCfg("robot", joint_names=(r"(pitch|knee)_\d",))}),
+    # 정지 명령에서 다섯 발 모두 디딤 (걷기 v4, 2026-11-28: v3이 2·5번 발을 띄우고 세 다리로 섰다)
+    "stand_still_feet": RewardTermCfg(
+      func=mdp.stand_still_feet_air, weight=-2.0,
+      params={"command_name": "twist", "sensor_name": "feet_contact", "threshold": 0.02}),
     # 부드러움·서보 보호
     "action_rate": RewardTermCfg(func=mdp.action_rate_l2, weight=-0.05),
     "action_acc": RewardTermCfg(func=mdp.action_acc_l2, weight=-0.02),
@@ -329,6 +381,12 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
     "joint_vel": RewardTermCfg(func=mdp.joint_vel_l2, weight=-1e-4),
     "torque": RewardTermCfg(
       func=mdp.normalized_torque_l2, weight=-0.5, params={"max_torque": STALL_TORQUE}),
+    # 서보 보호 (2026-11-28, 오픈덕·microduck 조사): 정지 토크 40% 넘는 토크만 관절마다 벌한다 + 자르기 전
+    # 모터 토크(제동 포함) 0.52 N·m 초과 벌점. 가중치는 PROTECT_RAMP 커리큘럼이 25% -> 100%로 올린다.
+    "torque_excess": RewardTermCfg(
+      func=mdp.torque_excess, weight=-2.0, params={"max_torque": STALL_TORQUE, "threshold": 0.4}),
+    "motor_over_limit": RewardTermCfg(
+      func=mdp.motor_torque_over_limit, weight=-20.0, params={"limit": XL330_TORQUE_LIMIT}),
     "joint_limits": RewardTermCfg(func=mdp.joint_pos_limits, weight=-1.0),
     "joint_speed_excess": RewardTermCfg(func=mdp.joint_speed_excess, weight=-0.5,
                                         params={"soft_limit": 8.0}),
@@ -371,6 +429,7 @@ def unistar_walk_env_cfg(play: bool = False, rough: bool = True) -> ManagerBased
       params={"reward_name": "track_lin_vel", "up_score": 0.55, "down_score": 0.35}),
     # (속도 범위는 BehaviorCommand의 패턴별 커리큘럼이 정한다)
     "overspeed": CurriculumTermCfg(func=mdp.overspeed_limit_schedule, params=OVERSPEED_SCHEDULE),
+    **protect_ramp({"torque_excess": -2.0, "motor_over_limit": -20.0}),
   }
 
   cfg = ManagerBasedRlEnvCfg(

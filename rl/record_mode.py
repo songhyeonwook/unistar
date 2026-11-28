@@ -35,6 +35,8 @@ p.add_argument("--mode", choices=("biped", "roll"), required=True)
 p.add_argument("--checkpoint", required=True)
 p.add_argument("--num-envs", type=int, default=128)
 p.add_argument("--out", default=None)
+p.add_argument("--roll-start", choices=("drop", "ground"), default="ground",
+               help="롤링 시작: ground = 땅에 선 채 정지 (실기에서 세워 놓은 상태), drop = 0.23 m에서 떨어뜨림")
 args = p.parse_args()
 
 TASK = {"biped": "Unistar-Biped-Flat", "roll": "Unistar-Roll-Flat"}[args.mode]
@@ -69,6 +71,10 @@ else:
 
 dev, n = "cuda:0", args.num_envs
 cfg = load_env_cfg(TASK, play=False)          # play=False: 외란 이벤트를 남겨 두고 세기만 구간별로 조절
+# 평가는 정해진 2족 자세에서 시작 (학습용 넘겨주기 상태·공중 다리 무작위 시작은 끈다, 2026-11-28)
+cfg.events["reset_posture"].params.update(handoff_prob=0.0, free_leg_noise=0.0)
+if args.mode == "roll":
+  cfg.events["reset_posture"].params["ground_prob"] = 1.0 if args.roll_start == "ground" else 0.0
 cfg.scene.num_envs = n
 cfg.episode_length_s = 1e6
 cfg.observations["actor"].enable_corruption = False

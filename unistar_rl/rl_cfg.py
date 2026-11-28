@@ -2,7 +2,8 @@
 from mjlab.rl import RslRlModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
 
 
-def unistar_ppo_runner_cfg(experiment_name: str, entropy_coef: float = 0.01) -> RslRlOnPolicyRunnerCfg:
+def unistar_ppo_runner_cfg(experiment_name: str, entropy_coef: float = 0.01,
+                           mirror: bool = False) -> RslRlOnPolicyRunnerCfg:
   """entropy_coef: 탐색 보너스. 롤링·자세 전환은 0.003 (2026-11-26, 사용자 승인):
   0.01에서는 학습 중 행동 std가 0.9~1.07로 줄지 않거나 커져, 에피소드 대부분이 관절 과속 종료로 끝났다."""
   return RslRlOnPolicyRunnerCfg(
@@ -15,7 +16,8 @@ def unistar_ppo_runner_cfg(experiment_name: str, entropy_coef: float = 0.01) -> 
                         "std_type": "scalar"}),
     critic=RslRlModelCfg(hidden_dims=(512, 256, 128), activation="elu", obs_normalization=True),
     algorithm=RslRlPpoAlgorithmCfg(
-      class_name="unistar_rl.estimator:PPOEstimator",
+      # mirror: 좌우 거울 데이터 증강 (2026-11-27, 롤링 좌회전 불가 대응)
+      class_name="unistar_rl.estimator:PPOEstimatorMirror" if mirror else "unistar_rl.estimator:PPOEstimator",
       value_loss_coef=1.0, use_clipped_value_loss=True, clip_param=0.2, entropy_coef=entropy_coef,
       num_learning_epochs=5, num_mini_batches=4, learning_rate=1.0e-3, schedule="adaptive",
       gamma=0.99, lam=0.95, desired_kl=0.01, max_grad_norm=1.0),
