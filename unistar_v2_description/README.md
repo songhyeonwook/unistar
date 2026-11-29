@@ -25,7 +25,7 @@
 ```bash
 sudo apt install ros-$ROS_DISTRO-xacro ros-$ROS_DISTRO-robot-state-publisher \
   ros-$ROS_DISTRO-joint-state-publisher-gui ros-$ROS_DISTRO-rviz2
-cd ~/ros2_ws/src && git clone -b unistar_v2 https://github.com/songhyeonwook/unistar.git
+cd ~/ros2_ws/src && git clone https://github.com/songhyeonwook/unistar.git
 cd ~/ros2_ws && colcon build --packages-select unistar_v2_description
 source install/setup.bash
 ros2 launch unistar_v2_description display.launch.py
