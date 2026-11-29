@@ -1,0 +1,135 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- geometry from the Fusion model unistar_v2 (metres, radians) -->
+  <xacro:property name="PI" value="3.141592653589793"/>
+  <xacro:property name="yaw_radius" value="0.060"/>     <!-- body centre to J1 (yaw) axis -->
+  <xacro:property name="hip_length" value="0.037"/>     <!-- J1 axis to J2 (pitch) axis -->
+  <xacro:property name="pitch_rise" value="0.003"/>     <!-- J2 axis sits 3 mm above the J1 mid-plane (toward the top) -->
+  <xacro:property name="thigh_length" value="0.044"/>   <!-- J2 axis to J3 (knee) axis -->
+  <xacro:property name="shin_length" value="0.0728"/>   <!-- J3 axis to the bottom of the rubber sole pads -->
+  <!-- joint limits: collision-checked in Fusion -->
+  <xacro:property name="yaw_limit" value="${95*PI/180}"/>
+  <xacro:property name="pitch_lower" value="${-115*PI/180}"/>
+  <xacro:property name="pitch_upper" value="${118*PI/180}"/>
+  <xacro:property name="knee_limit" value="${100*PI/180}"/>
+  <!-- XL330-M288-T at 5 V (ROBOTIS spec): stall torque 0.52 N.m, no-load 104 rpm -->
+  <xacro:property name="servo_effort" value="0.52"/>
+  <xacro:property name="servo_velocity" value="10.9"/>
+  <xacro:property name="mesh_dir" value="package://unistar_v2_description/meshes"/>
+
+  <material name="coral"><color rgba="0.85 0.35 0.19 1"/></material>
+  <material name="sand"><color rgba="0.87 0.80 0.66 1"/></material>
+  <material name="silver"><color rgba="0.62 0.63 0.65 1"/></material>
+  <material name="black"><color rgba="0.13 0.13 0.14 1"/></material>
+  <material name="charcoal"><color rgba="0.22 0.22 0.24 1"/></material>
+  <material name="teal"><color rgba="0.11 0.62 0.46 1"/></material>
+  <material name="electronics"><color rgba="0.30 0.45 0.40 1"/></material>
+
+  <xacro:macro name="mesh_visual" params="mesh material">
+    <visual>
+      <geometry><mesh filename="${mesh_dir}/${mesh}.stl"/></geometry>
+      <material name="${material}"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="servo_joint" params="name parent child xyz rpy axis lower upper">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${lower}" upper="${upper}" effort="${servo_effort}" velocity="${servo_velocity}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- one leg: hip (J1 yaw) - thigh (J2 pitch) - shin (J3 knee) - sole frame.
+       index 1..5, angle = leg direction about the body z axis.
+       positive pitch and knee swing the foot toward the belly (-z of the body) -->
+  <xacro:macro name="unistar_leg" params="index angle parent">
+    <xacro:servo_joint name="yaw_${index}" parent="${parent}" child="hip_${index}"
+        xyz="${yaw_radius*cos(angle)} ${yaw_radius*sin(angle)} 0" rpy="0 0 ${angle}" axis="0 0 1"
+        lower="${-yaw_limit}" upper="${yaw_limit}"/>
+    <link name="hip_${index}">
+      <xacro:mesh_visual mesh="hip_bracket" material="sand"/>
+      <xacro:mesh_visual mesh="hip_motors" material="black"/>
+      <xacro:mesh_visual mesh="hip_motor_cover" material="silver"/>
+      <collision>
+        <origin xyz="0.0266 0 0"/>
+        <geometry><box size="0.0722 0.029 0.029"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.02630 0.00015 0.00136"/>
+        <mass value="0.04582"/>
+        <inertia ixx="4.3571e-06" iyy="2.1182e-05" izz="2.1006e-05" ixy="-1.3453e-07" ixz="-9.9216e-07" iyz="-1.1207e-08"/>
+      </inertial>
+    </link>
+
+    <xacro:servo_joint name="pitch_${index}" parent="hip_${index}" child="thigh_${index}"
+        xyz="${hip_length} 0 ${pitch_rise}" rpy="0 0 0" axis="0 1 0" lower="${pitch_lower}" upper="${pitch_upper}"/>
+    <link name="thigh_${index}">
+      <xacro:mesh_visual mesh="thigh_link" material="silver"/>
+      <xacro:mesh_visual mesh="thigh_motor" material="black"/>
+      <xacro:mesh_visual mesh="thigh_motor_cover" material="silver"/>
+      <xacro:mesh_visual mesh="thigh_caps" material="silver"/>
+      <collision>
+        <origin xyz="0.030 0 0"/>
+        <geometry><box size="0.079 0.029 0.027"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.04257 0.00022 0.00003"/>
+        <mass value="0.03073"/>
+        <inertia ixx="4.0026e-06" iyy="1.1151e-05" izz="1.2765e-05" ixy="-7.1230e-08" ixz="1.3469e-08" iyz="2.2122e-10"/>
+      </inertial>
+    </link>
+
+    <xacro:servo_joint name="knee_${index}" parent="thigh_${index}" child="shin_${index}"
+        xyz="${thigh_length} 0 0" rpy="0 0 0" axis="0 1 0" lower="${-knee_limit}" upper="${knee_limit}"/>
+    <link name="shin_${index}">
+      <xacro:mesh_visual mesh="shin_fork" material="coral"/>
+      <xacro:mesh_visual mesh="shin_caps" material="silver"/>
+      <xacro:mesh_visual mesh="foot" material="charcoal"/>
+      <xacro:mesh_visual mesh="foot_pads" material="teal"/>
+      <!-- truss shin -->
+      <collision>
+        <origin xyz="0.0472 0 0"/>
+        <geometry><box size="0.0375 0.022 0.0215"/></geometry>
+      </collision>
+      <!-- star foot with the rubber pads -->
+      <collision>
+        <origin xyz="0.0694 0 0.0011"/>
+        <geometry><box size="0.0068 0.0594 0.0722"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.04657 0 0.00063"/>
+        <mass value="0.02038"/>
+        <inertia ixx="7.4707e-06" iyy="1.6357e-05" izz="1.6014e-05" ixy="0" ixz="-2.9672e-07" iyz="0"/>
+      </inertial>
+    </link>
+
+    <!-- sole contact frame: z = outward sole normal (shin +x), centred on the foot, at the pad bottoms -->
+    <joint name="sole_joint_${index}" type="fixed">
+      <parent link="shin_${index}"/>
+      <child link="sole_${index}"/>
+      <origin xyz="${shin_length} 0 0" rpy="0 ${PI/2} 0"/>
+    </joint>
+    <link name="sole_${index}"/>
+  </xacro:macro>
+
+  <xacro:macro name="servo_control" params="name lower upper">
+    <joint name="${name}">
+      <command_interface name="position">
+        <param name="min">${lower}</param>
+        <param name="max">${upper}</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="leg_control" params="index">
+    <xacro:servo_control name="yaw_${index}" lower="${-yaw_limit}" upper="${yaw_limit}"/>
+    <xacro:servo_control name="pitch_${index}" lower="${pitch_lower}" upper="${pitch_upper}"/>
+    <xacro:servo_control name="knee_${index}" lower="${-knee_limit}" upper="${knee_limit}"/>
+  </xacro:macro>
+</robot>
