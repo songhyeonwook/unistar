@@ -1,0 +1,155 @@
+{
+ "checks": [
+  {
+   "claim": "2족 기본 기하: 발 간격, base 높이, COM 높이와 앞뒤 위치, 충돌 패드 앞뒤 지지 범위",
+   "their_value": "발 간격 0.087 m, base 0.2129 m, COM 높이 0.209 m, COM −3.6 mm, 패드 ±19.8 mm",
+   "my_value": "발 간격 0.0870 m, base 0.21287 m, 총질량 0.9011 kg, COM 높이 0.2090 m, COM 앞뒤 −3.60 mm, 패드 ±19.8 mm (v1_geom.py/.json, 장면 XML을 MuJoCo FK로 계산)",
+   "verdict": "AGREE",
+   "reason": "MuJoCo 장면 모델 기준으로는 모든 값이 같다. 다만 ±19.8 mm는 충돌 모델 값일 뿐이다. CAD 발 외곽은 y ±25.1, z −27.5~+30.0 mm로 더 크다(v0_foot_mesh.json). 아래 B1 항목 참고."
+  },
+  {
+   "claim": "장면 모델의 가운데 패드가 1.1 mm 튀어나와 발이 ±3.2° 흔들린다. 실물 발바닥이 평평한지는 확인하지 않았다",
+   "their_value": "1.1 mm, ±3.2°, 실물 미확인",
+   "my_value": "모델 1.10 mm, 3.18° (v1_geom.json). CAD도 발바닥이 볼록하게 설계돼 있다. 안쪽 면은 x 66.0 mm로 평평하고, 발바닥 면은 반지름 4/20/28/36 mm에서 71.97/71.2/70.7/70.0 mm다(v0c_foot_inner.json). TPU 패드(foot_pads.stl)는 원판보다 0.6–2.0 mm 들어가 있다(v0b_foot_footprint.json)",
+   "verdict": "AGREE",
+   "reason": "가운데가 1.1 mm 튀어나온 것은 모델이 잘못 만든 것이 아니다. CAD의 볼록한 발바닥(반지름 28 mm 위치에서 약 1.1 mm 처짐)을 근사한 것이다. 따라서 '발바닥 평평'은 장면 모델만 고칠 일이 아니라 실제 하드웨어 변경이다. 볼록면을 근사한 dome 장면도 COM을 발 중심에 맞췄을 때만 섰고, 밀기는 0.1–0.6 N만 버텼다(v5_sim_hold.json)."
+  },
+  {
+   "claim": "공중 다리 최저점(서서 / 발바닥 평평하게 최대로 웅크려) → 2족으로 서서 땅의 물체를 집을 수 없다",
+   "their_value": "0.0996 m / 0.044 m",
+   "my_value": "서서 0.0996 m (격자, v1_geom.json). COM이 패드(±19.8 mm) 안에 있는 웅크린 자세 중 최저점은 0.041–0.047 m (v2_crouch_reach.json). COM 조건을 빼면 몸을 눕힌 2다리 쪼그림으로 바닥까지 닿지만, 그때 COM은 발에서 13–14 cm 벗어난다",
+   "verdict": "AGREE",
+   "reason": "독립 계산 결과가 같다. 예외로, 높이 9 cm 이상인 키 큰 물체는 0.04–0.05 m 높이에서 웅크린 2족으로 잡을 수도 있다(미검증)."
+  },
+  {
+   "claim": "원판 평면 위쪽에서 세 손가락으로 감싸는 잡기는 0건 (옆 다리 yaw 약 81–90° 필요, 한계 ±71°)",
+   "their_value": "0건",
+   "my_value": "옆 다리 2·5의 hip은 (y ∓0.0704, z 0.2357)에 있다(v1_geom.json). yaw를 −71°까지 돌려도 다리 평면은 위 중심선에서 약 7 cm 떨어져 있다. 발바닥 중심이 위쪽 중심을 향하려면 yaw가 약 90–109° 필요하다(손계산, v1_geom 좌표 사용)",
+   "verdict": "AGREE",
+   "reason": "w ≤ 8 cm에서는 같은 결론이다. w 10 cm는 발판 X자 팔 끝(평면에서 약 2.8 cm)이 옆으로 닿을 수 있는 경계 사례다. 또 그들은 학습 clip ±71°를 썼는데 하드웨어 한계는 ±74°다(결론은 같음)."
+  },
+  {
+   "claim": "배 쪽 마찰 잡기 손가락 최대 |τ| (μ 0.5, 0.3 kg, 정적 / ±3 m/s²)",
+   "their_value": "w5 0.055/0.076, w7 0.053/0.075, w10 0.033/0.061 N·m",
+   "my_value": "발바닥 중심이 물체 중심을 향하는 패드 잡기만 허용(v6_grasp.py, IK, 충돌 검사, 마찰 LP): μ0.5에서 w5 0.20/0.26, w7 0.31/0.37, w10 1.02/1.11 N·m. μ0.8에서 0.10/0.15, 0.13/0.18, 0.25/0.32. 0.1 kg은 μ0.5 0.066–0.34, μ0.8 0.032–0.080. μ0 요람 해는 0건",
+   "verdict": "PARTIAL",
+   "reason": "그들 값은 발판 옆 모서리 접촉이나 물체 아래를 받치는 손가락을 최적화로 고른 하한이다. 가장 자연스러운 손끝 패드 잡기는 3–6배 크다. 실제 위치 제어는 하한의 약 3배를 쓴다(그들 기록). 그래서 '쥐는 것 자체는 힘이 거의 안 든다'는 0.1 kg이거나 요람·받침형 잡기일 때만 맞는다. 0.3 kg 패드 잡기는 0.25 N·m 경고 근처이거나 그 위다."
+  },
+  {
+   "claim": "배 쪽 0.3 kg 물체의 COM 앞뒤 치우침과 중심을 맞추는 숙임",
+   "their_value": "w5 −1.5 cm (8.6°), w7 −2.0 (10.9°), w10 −3.0 (15.4°). 잡기 자세로 접으면 물체 없이 −0.6 cm",
+   "my_value": "내 잡기 위치 기준 w5 −17.3 mm (10.6°), w7 −19.9 (12.1°), w10 −22.4 (13.9°). 잡기 자세로 접은 로봇만 −6.4 mm (v6b_grasp_com.json)",
+   "verdict": "AGREE",
+   "reason": "차이는 2–8 mm이고, 물체 위치를 다르게 잡은 데서 온다(내 w10은 몸에 더 가깝다). w7 0.3 kg에서 충돌 모델 패드 기준 여유 −0.1 mm라는 점도 같다. CAD 외곽(뒤 −27.5 mm)을 평평하게 만들면 여유는 +7.6 mm다."
+  },
+  {
+   "claim": "한 발 지지에서 지지 yaw가 몸통을 외팔보처럼 든다: 발 바꾸는 순간 0.263 / 0.293 / 0.354 N·m (물체 없음 / 0.1 kg / 0.3 kg 배)",
+   "their_value": "0.263 / 0.293 / 0.354 (병진 d'Alembert)",
+   "my_value": "발바닥 평평·다리 곧음이면 옆으로 움직일 자유도는 지지 hip 축을 중심으로 몸이 구르는 것뿐이다. 이 1자유도 모델에 압력 중심 제약을 넣었다(I_p 0.0133 kg·m², v3_single_support.py). 발 바꾸는 순간 토크(압력 중심 바깥 끝 / 가운데 / 안쪽 끝): 물체 없음 0.016/0.132/0.248, 0.1 kg 0.029/0.154/0.280, 0.3 kg 0.055/0.199/0.343. 주기 보행 최적(1.5–2.5 Hz)은 0.036–0.050 / 0.050–0.065 / 0.080–0.098. 압력 중심을 발 중심 ±5 mm로 제한하면 0.11–0.12 / 0.17 (v3b_margin.json). 정책 실측(2족 v3, sim2sim 12 seed, 물체 없음): 한 발 지지 중 지지 yaw RMS 0.282, p95 0.497 N·m (v4b_biped_roles.json)",
+   "verdict": "DISAGREE",
+   "reason": "병진 d'Alembert는 몸이 회전하지 않고 옆으로만 가속한다고 본다. 발이 평평하면 몸은 hip을 중심으로 굴러야 하고, 몸 회전관성이 크다. 그래서 물리적 최소값은 그들 값의 1/2–1/5다. 반면 지금 정책은 그들 값보다 더 쓴다(p95 0.50). 그들 수치는 물리적 하한으로도, 실제 부하로도 맞지 않는다. 0.3 kg을 들면 몸 쪽 질량이 37% 늘어 정책 p95가 약 0.69 N·m로 정지 토크를 넘는다(추정)."
+  },
+  {
+   "claim": "정적 한 발 지지: 몸을 34° 굴리거나 발 가장자리로 통째 16.8° 기울여야 한다",
+   "their_value": "33.9° (안쪽 끝까지 18.9°), 16.8°",
+   "my_value": "지지 발을 고정하고 yaw_3을 36→20°로 줄이면 COM이 지지 발 쪽으로 19 mm 온다(v1b_yaw_direction.json). 통째 기울이기는 atan(63.3/209) = 16.8°",
+   "verdict": "AGREE",
+   "reason": "부호와 크기가 같다. yaw를 줄이면 COM이 지지 발 쪽으로 오고 스윙 발이 들린다(30°에서 9.9 mm)."
+  },
+  {
+   "claim": "한 발 지지 시간 대 넘어짐 시간 규모",
+   "their_value": "0.16–0.27 s 대 √(h/g) 0.146 s",
+   "my_value": "√(0.209/9.81) = 0.146 s, duty 0.6에서 (0.4/f) = 0.267/0.200/0.160 s",
+   "verdict": "AGREE",
+   "reason": "단순 계산이 맞다."
+  },
+  {
+   "claim": "엎드려 세 다리로 잡은 뒤 두 다리로 일어서기는 φ 0–30°에서 막힌다 (손가락이 물체 밑면보다 7.5 mm 아래)",
+   "their_value": "막힘. φ45° 지지 0.25/0.31/0.42 N·m",
+   "my_value": "직접 계산하지 않았다. 대략 추정: 두 다리만으로 엎드린 몸을 들어 올리면 φ≈0에서 1.2 kg × 9.81 × 0.12 m ÷ 2 ≈ 0.7 N·m/다리 (추정)",
+   "verdict": "UNCHECKED",
+   "reason": "그들 결론은 2족 배 쪽 잡기 하나(손가락이 물체 뒤에 있음)만 보고 낸 것이다. 물체 적도를 옆에서 집는 잡기라면 손가락과 바닥 충돌은 피할 수 있다. 다만 두 다리만으로 들어 올리는 초기 토크가 정지 토크를 넘는 것이 진짜 장벽일 가능성이 크다(추정)."
+  },
+  {
+   "claim": "MuJoCo, 정책 없이 자세만 유지하고 0.1 s 밀기 (원래 / 패드만 평평 / 평평 + ±35 mm)",
+   "their_value": "원래(숙임) 0.64 N, 평평 1.82/1.23 N, 긴 발 2.75/2.70 N. 0.3 kg 숙이지 않으면 원래·평평은 넘어지고 긴 발은 4.10/1.46 N",
+   "my_value": "물체는 base에 용접하고, 높은 P로 정적 토크를 읽어 앞먹임으로 넣었다(v5_sim_hold.py). 원래 발은 숙여서 COM을 맞춰도 넘어짐. 평평 1.70/1.12 N, 평평 0.3 kg 숙이지 않으면 넘어짐, 숙이면 1.56/1.49. 긴 발(±35) 2.66/2.16, 0.3 kg(−5 cm) 숙이지 않으면 3.22/1.56. CAD 외곽 평평 발(끝 ±26/±29) 2.19/1.67, 0.3 kg 숙이지 않으면 3.20/0.66. 둥근 CAD 발 근사(dome)는 숙였을 때만 서고 0.1–0.6 N",
+   "verdict": "AGREE",
+   "reason": "평평·긴 발 수치는 10–20% 안에서 재현됐다. 원래 발은 내 시험에서 더 나빴다(숙여도 넘어짐). 결론(평평화가 핵심, 길이는 추가 이득)은 같다."
+  },
+  {
+   "claim": "B1: 발을 몸통 z(2족 앞뒤) 방향으로 ±30–35 mm 늘리고 평평하게 (발당 +2.6 g)",
+   "their_value": "현재 ±19.8 → ±35 mm, +2.6 g/발, 1순위",
+   "my_value": "CAD 발(foot.stl)은 이미 y ±25.1, z −27.5~+30.0 mm다. 문제는 길이가 아니라 볼록한 발바닥(가장자리 0.6–2 mm 처짐)과 들어간 TPU 패드다(v0b, v0c). 지금 외곽 그대로 평평하게만 해도(cad 장면) 긴 발 효과의 약 80%이고, 추가 질량은 약 +1 g 이하다(추정: 면적 12.7 cm² × 평균 0.8 mm × 1.2 g/cm³)",
+   "verdict": "PARTIAL",
+   "reason": "효과 방향은 맞다. 하지만 하드웨어 현황을 잘못 읽었다. '늘리기'가 아니라 '있는 X자 팔 끝까지 평평하게 + 패드 면 맞추기'가 핵심이고, 장면 충돌 모델도 CAD 외곽(패드 중심 ±23/±26)으로 고쳐야 한다. 볼록한 발바닥은 5족 보행(반경 방향 발 굴림)과 롤링(바큇살 끝 테)에 의도된 형상일 수 있다. 그래서 평평화의 부작용(롤링 덜컹임, 5족 착지 모서리)도 함께 적어야 한다."
+  },
+  {
+   "claim": "B2: hip yaw 기구 멈춤 ±36°면 한 발 지지 yaw 모터 토크 0.26–0.35 → 약 0 (스프링 k 0.28이면 최대 0.18)",
+   "their_value": "약 0 / 0.18",
+   "my_value": "물리: 한 발 지지 중 몸은 지지 발 쪽으로 굴러 지지 |yaw| < 36°가 된다(v1b). 멈춤에 닿는 순간은 발 바꾸는 때뿐이다. 그때 멈춤에 걸린 채 발바닥이 평평하면 압력 중심 제약을 만족할 수 없어 발이 기운다(v3). 정책 실측(v4b): 한 발 지지 지지 yaw 중앙 27.4° (p5 21.3, p95 37.1), 36° 초과 7.7%. 36° 넘을 때 멈춤이 토크를 다 받는다고 해도 RMS는 0.282 → 0.254 (−10%), 지지 전체 0.21 → 0.18. 다른 모드 yaw 사용(v4_policy_yaw_usage.json): 롤링 p95 74° (어느 다리든 36° 초과 98% 스텝), 일어서기 p95 72° (88%), 눕기 p99 66°, 2족 공중 다리 p95 72.6° (63%), 5족 p99 37°·최대 48° (6.4%). 스프링 k 0.28을 지금 궤적에 붙이면 추가 토크 RMS 롤링 0.233, 일어서기 0.223, 2족 0.217 (p95 0.35–0.36). yaw 모터 RMS는 롤링 0.18→0.23, 일어서기 0.20→0.28, 걷기 0.08→0.11 (v4d)",
+   "verdict": "DISAGREE",
+   "reason": "멈춤은 한 발 지지 부하를 거의 받지 못한다(실측 −10%). 그리고 롤링(yaw가 바큇살을 돌리는 주 관절), 일어서기·눕기, 2족 공중 다리 균형을 직접 막는다. 그들이 '미측정'으로 남긴 부작용이 치명적이다. 스프링도 롤링·일어서기·2족 공중 다리에서 0.2 N·m 이상의 상시 부하를 더하므로 기본안에서 빼야 한다."
+  },
+  {
+   "claim": "공중 다리를 균형용으로 쓸 수 없게 되는 손해 (현재 2족 보행은 공중 다리 pitch를 RMS 0.44 N·m로 많이 씀)",
+   "their_value": "공중 다리 pitch RMS 0.44 (기록)",
+   "my_value": "2족 v3 sim2sim 역할별 RMS(v4c_roles_rms.json): 지지 yaw 0.216 (p95 0.463), 위 공중 다리 yaw 0.118 (p95 0.31), 옆 공중 다리 yaw 0.091, 공중 다리 pitch 0.045–0.055, 지지 pitch·knee 0.05",
+   "verdict": "PARTIAL",
+   "reason": "손해라는 결론은 맞다. 다만 근거로 든 0.44는 예전 체크포인트 값이다. 최종 v3에서 균형에 쓰는 것은 공중 다리 yaw(꼬리처럼 흔듦)이고, 가장 힘든 관절은 지지 yaw다."
+  },
+  {
+   "claim": "B3: 배터리 0.1 kg을 몸통 z로 15 mm 옮기면 2족 COM은 1.66 mm만 움직인다 (효과 없음)",
+   "their_value": "1.66 mm (필요 15–30 mm)",
+   "my_value": "0.1 × 15 / 0.9011 = 1.66 mm (물체 0.3 kg을 들면 1.25 mm)",
+   "verdict": "AGREE",
+   "reason": "단순 계산이 맞고, 결론(하지 말 것)에도 동의한다."
+  },
+  {
+   "claim": "모터·센서 교체를 전제한 제안이 있는가",
+   "their_value": "없음 (기구 변경만)",
+   "my_value": "B1–B5 모두 기구·수동 부품 변경이다",
+   "verdict": "AGREE",
+   "reason": "사용자 제약을 지켰다."
+  }
+ ],
+ "extra_findings": "1) 치명적 문제, B2 yaw 멈춤 ±36°: 지금 정책은 yaw를 넓게 쓴다. 롤링 p95 74°, 일어서기 p95 72°, 2족 공중 다리 p95 72.6°이고, 멈춤은 이 모드들을 직접 막는다(v4_policy_yaw_usage.json). 롤링에서 yaw는 바큇살을 바퀴 평면 안에서 돌리는 주 관절이다. 게다가 한 발 지지 중 지지 yaw는 중앙 27°로 36° 아래라 멈춤이 부하를 거의 받지 않는다(실측 −10%). 기본안에서 빼야 한다. 비틀림 스프링(k 0.28)도 롤링·일어서기·2족 공중 다리에 RMS 0.22–0.23 N·m를 더하므로 같다(v4d).\n\n2) 지지 yaw가 2족의 진짜 병목이다. 최종 2족 v3(물체 없음)는 한 발 지지 중 지지 yaw RMS 0.28, p95 0.50 N·m를 쓴다(v4b). 0.3 kg을 들면 몸 쪽 질량이 37% 늘어 p95가 약 0.69로 정지 토크 0.52를 넘고, 0.1 kg도 약 0.56이다(추정, 질량비). 그런데 물리적 최소값은 0.05–0.17 N·m다(v3, 몸 굴림 1자유도 + 압력 중심 제약, 압력 중심을 발 바깥쪽으로 쓰면 작아짐). 그래서 가장 큰 지렛대는 기구보다 토크를 의식한 재학습이다(물체 질량 DR, 지지 yaw 토크 벌점, 압력 중심 바깥쪽 활용). 기구로 도울 수 있는 것은 발 옆폭(shin y)을 바깥쪽으로 쓸 수 있게 하는 것이다. 그들의 B1 옆폭 분석은 압력 중심이 안쪽 끝일 때만 봤다.\n\n3) B1 수정 제안: CAD 발은 이미 y ±25 × z −27.5/+30 mm이고, 발바닥이 볼록하다(설계, 안쪽 면 평평). 늘리기 대신 '있는 외곽 그대로 평평하게, TPU 패드 면 맞추기'만 해도 긴 발 효과의 약 80%이고 질량은 약 +1 g 이하다(추정). 장면 충돌 모델(robot.py)도 CAD 외곽으로 바꿔야 학습과 실물이 맞는다. 볼록면은 롤링 바큇살 끝 테와 5족 착지 굴림에 의도된 형상일 수 있다. 그래서 shin z(2족 앞뒤 = 롤링 축 방향)로만 곧게, shin y(롤링 굴림 방향)는 볼록하게 남기는 원통형 발바닥도 후보다. 다만 shin z는 5족에서 반경 방향이라 5족 착지에 영향이 있다(미검증).\n\n4) 잡기 토크는 접촉 형태에 크게 좌우된다. 손끝 패드로 쥐면 0.3 kg에서 0.10–0.31 N·m(μ 0.8–0.5, w5–7)이고, 그들 하한 0.03–0.08보다 3–6배 크다(v6_grasp.json). 그래서 0.3 kg 운반에는 물체를 아래에서 받치는 요람·컵 형상 손가락 끝이나, 마찰 높은 패드(μ 0.8 이상)가 사실상 필요하다. 0.1 kg은 지금 기구로 무리 없다.\n\n5) 원래 장면 발은 정책 없이 서 있지 못한다. COM을 발 중심에 맞춰 숙여도 넘어졌다(그들 0.64 N보다 나쁨). 지금 2족 서기는 정책의 능동 균형에 기대고 있다.\n\n6) 키 큰 물체(높이 약 9 cm 이상)는 발바닥을 평평하게 유지한 웅크린 2족(공중 다리 최저 0.041–0.047 m)에서 집을 수 있을 가능성이 있다(미검증).\n\n참고: 모든 시뮬은 저장소 장면의 복사본(OUT/scenes)만 바꿨다. 저장소 파일은 수정하지 않았고 학습도 하지 않았다. 정책 실행은 deploy/models의 최종 세트를 sim2sim CPU로 돌렸다(명령 지연 10–30 ms, 관절 속도 지연 30 ms, 30회 실행, 모두 SAFE 없이 끝남).",
+ "files": [
+  "<scratch>/hw_biped/verify_statics/vk.py",
+  "<scratch>/hw_biped/verify_statics/v0_foot_mesh.py",
+  "<scratch>/hw_biped/verify_statics/v0_foot_mesh.json",
+  "<scratch>/hw_biped/verify_statics/v0b_foot_footprint.py",
+  "<scratch>/hw_biped/verify_statics/v0b_foot_footprint.json",
+  "<scratch>/hw_biped/verify_statics/v0c_foot_inner.py",
+  "<scratch>/hw_biped/verify_statics/v0c_foot_inner.json",
+  "<scratch>/hw_biped/verify_statics/v1_geom.py",
+  "<scratch>/hw_biped/verify_statics/v1_geom.json",
+  "<scratch>/hw_biped/verify_statics/v1b_yaw_direction.py",
+  "<scratch>/hw_biped/verify_statics/v1b_yaw_direction.json",
+  "<scratch>/hw_biped/verify_statics/v2_crouch_reach.py",
+  "<scratch>/hw_biped/verify_statics/v2_crouch_reach.json",
+  "<scratch>/hw_biped/verify_statics/v3_single_support.py",
+  "<scratch>/hw_biped/verify_statics/v3_single_support.json",
+  "<scratch>/hw_biped/verify_statics/v3b_margin.py",
+  "<scratch>/hw_biped/verify_statics/v3b_margin.json",
+  "<scratch>/hw_biped/verify_statics/v4_policy_yaw_usage.py",
+  "<scratch>/hw_biped/verify_statics/v4_policy_yaw_usage.json",
+  "<scratch>/hw_biped/verify_statics/v4_runs.npy",
+  "<scratch>/hw_biped/verify_statics/v4b_biped_roles.py",
+  "<scratch>/hw_biped/verify_statics/v4b_biped_roles.json",
+  "<scratch>/hw_biped/verify_statics/v4c_roles_rms.py",
+  "<scratch>/hw_biped/verify_statics/v4c_roles_rms.json",
+  "<scratch>/hw_biped/verify_statics/v4d_spring_side_effect.py",
+  "<scratch>/hw_biped/verify_statics/v4d_spring_side_effect.json",
+  "<scratch>/hw_biped/verify_statics/v5_scene_variants.py",
+  "<scratch>/hw_biped/verify_statics/v5_sim_hold.py",
+  "<scratch>/hw_biped/verify_statics/v5_sim_hold.json",
+  "<scratch>/hw_biped/verify_statics/scenes/orig.xml",
+  "<scratch>/hw_biped/verify_statics/scenes/cad.xml",
+  "<scratch>/hw_biped/verify_statics/scenes/dome.xml",
+  "<scratch>/hw_biped/verify_statics/v6_grasp.py",
+  "<scratch>/hw_biped/verify_statics/v6_grasp.json",
+  "<scratch>/hw_biped/verify_statics/v6b_grasp_com.py",
+  "<scratch>/hw_biped/verify_statics/v6b_grasp_com.json"
+ ]
+}

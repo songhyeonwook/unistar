@@ -1,0 +1,305 @@
+{
+ "summary": "결론: 모터·센서를 바꾸지 않고 \"두 다리로 서서 걷고 세 다리로 들기\"를 도울 기구는 다섯 가지다.\n\n(1) 발끝 연장. 2족에서 앞으로 넘어지지 않게 버티는 길이가 지금 ±22.8 mm뿐이다 (COM 0.2096 m → 정적 기울기 여유 6.2°, foot_axes.out·derived.out). MuJoCo로 확인한 결과, 5족 자세에서 반지름 바깥쪽 발바닥 모서리가 2족에서는 정확히 앞(+z_b)이 된다. 그래서 바깥쪽 발끝 판을 35–45 mm로 늘리면 앞 여유가 9.5–12.1°로 커지고, 그리퍼로 손가락을 안쪽으로 모을 때도 걸리지 않는다. 대가로 발목 역할을 하는 pitch·knee 토크가 다리당 0.10 → 0.16–0.20 N·m로 늘고, 0.3 kg을 들면 최대 0.27 N·m가 된다 (순간값).\n비교 대상의 발 크기와 키 비율 (서보·질량이 가장 비슷한 것은 Microduck):\n- Microduck(XL330, 약 800 g, 약 25 cm): 발바닥 41×54 mm, 0.16/0.22\n- Open Duck v2(약 42 cm): TPU 밑창 102×41 mm, 0.24/0.10\n- OP3(510 mm): 127×80 mm, 0.25/0.16\n- unistar: 46×46 mm. 2족 높이 0.37–0.40 m 대비 약 0.12. RoboCup 발 면적 상한 6645 mm²의 31%.\n\n(2) 마찰을 높이는 얇은 패드. 출력 플라스틱 손끝의 μ는 0.13–0.32다 (Spiers 2018). Vytaflex 우레탄은 약 0.69, Dragon Skin 실리콘은 하중 1–25 N에서 1.2–6.1이다 (Leddy 2020). 0.3 kg을 마찰만으로 들 때 손가락 하나의 토크는 0.33 N·m(μ 0.3)에서 0.08 N·m(μ 1.2)로 줄어든다. 수직축으로 돌지 않게 버티는 힘도 커진다. 지금 X자 패드(반지름 28 mm)만으로도 한 발 기준 0.198 N·m(μ 0.8)이고, 같은 조건의 26 mm 원판 0.061 N·m의 약 3배다.\n\n(3) 쥐는 힘 대신 몸통 요람에 얹기. 물체를 세 다리로 꽉 쥐지 않고, 다리로 둘러싸기만 하고 무게는 몸통 테두리 턱(요람)에 얹는 방식이다. 몸통·등에 얹어 나른 선례가 있다:\n- EPFL 손: 10–20 g을 등에 얹고 손가락 하나로 누름\n- Tsvetkov: 1.48 kg 로봇이 100 g을 등에 실음\n- ETH 손: 80 g을 등 모듈에 실음\n세 손가락 이상에서는 둘러싼 상태에서 꽉 쥔 상태로 넘어갈 수 있다는 보장이 없다 (Rodriguez 2012). 그래서 둘러싸기만으로 운반이 끝나도록 설계하는 편이 맞다.\n\n(4) 수동 스프링·걸쇠. 고정 비틀림 스프링은 모드마다 중력 방향이 달라 한 모드만 돕는다. 그래서 운반 자세에서만 걸리는 한쪽 스프링이나 걸쇠로 만들어야 한다. 크기 후보는 Lee LTR051J08S다: 0.052 N·m/rad, 360°에서 0.33 N·m, 외경 21.8 mm, 약 4.5 g이다. 예압 220°로 0.2 N·m를 내고, ±30° 움직여도 변화는 ±0.027 N·m뿐이다. 기계식 평행 스프링은 모터 최고 토크 66%, 에너지 80%를 줄인 사례가 있다 (Haeufle 2012). 다만 거기서 쓴 전기 클러치(3.5 W)와 평형점을 바꾸는 서보(Belov 2024)는 이번 범위 밖이다.\n\n(5) 경량화. 효과가 작다. 다리 96.5 g 중 62%가 서보다. 출력 부품을 PAHT-CF(1.06 g/cm³, E 3860 MPa)로 바꿔도 다리당 −5 g(−15%)이다. 참고로 XL330 실측 질량은 18 g이라, 모델(20 g)이 전체를 30 g 무겁게 잡고 있다.\n\n사례 정리:\n- Go2 뒷다리 2족(2507.20382): 각속도 없는 actor와 하드웨어 무변경으로 동작한다. 제어 쪽 가능성은 확인된 셈이다.\n- RAMBO·LocoMan: 2족으로 서서 앞다리로 조작하는 사례다.\n- 소형·저토크 로봇이 두 발로 걸으며 나머지 다리로 무거운 물건을 든 1차 사례는 찾지 못했다.",
+ "items": [
+  {
+   "name": "Microduck 발 (Pollen Robotics, XL330 2족)",
+   "finding": "서보(XL330)와 질량(약 0.8 kg)이 unistar(0.90 kg)와 가장 비슷한 2족이다. 발바닥이 41×54 mm로 unistar 2족 발(앞뒤 45.6 mm, 충돌 기준)보다 길고, 발목 관절이 있어 발바닥 압력 중심을 조절한다. unistar는 발목이 없다. 곧은 지지 다리의 pitch·knee가 발목 역할을 대신하므로 발 길이가 곧 쓸 수 있는 발목 토크의 상한이다.",
+   "numbers": "README: 약 800 g, 약 25 cm, XL330, BAM M6, mjlab PPO 50 Hz. robot_walk.xml 질량 합 0.737 kg. sole_left.stl 경계상자 41.1×54.0×12.9 mm (stl_bbox.py로 계산). 키 대비 0.16/0.22",
+   "evidence": "https://github.com/pollen-robotics/microduck_rl (verified: README, MJCF, STL 직접 내려받아 계산)",
+   "side_effects": "사례이며 기구 변경안이 아니다. 시사점: XL330급 2족은 키 25 cm에서 발 길이 54 mm를 쓴다."
+  },
+  {
+   "name": "Open Duck Mini v2 발 (TPU 밑창)",
+   "finding": "작은 2족이 PLA 구조에 TPU 밑창을 쓰는 실례다. 밑창은 길이가 폭의 약 2.5배이고 키의 0.24다. 구조 부품 전체를 PLA 인필 15%로 뽑아도 걸을 수 있다는 근거이기도 하다.",
+   "numbers": "키 약 42 cm (README). foot_bottom_tpu.stl 101.9×40.7×8.0 mm (경계상자, 계산). print_guide: PLA 15% 인필, TPU 밑창 40% 인필. 구버전 MJCF 질량 합 2.06 kg (실측 아님)",
+   "evidence": "https://github.com/apirrone/Open_Duck_Mini (v2, verified: README, docs/print_guide.md, STL 직접 계산). 무게 공식값은 없음",
+   "side_effects": "사례. unistar에서 TPU 40% 인필 밑창을 쓰면 발 하나에 1–2 g (추정)이다."
+  },
+  {
+   "name": "ROBOTIS OP3 발",
+   "finding": "XM430급 소형 휴머노이드의 발 크기 비율(길이 0.25·폭 0.16)을 보여준다. 다만 발목 2축이 있는 로봇이라 unistar와 그대로 비교할 수는 없다.",
+   "numbers": "키 약 510 mm, 3.5 kg(e-Manual, 외피 제외) / 3.2 kg(HSL 사양서). XM430-W350-R. ll6.stl 발바닥 높이 꼭짓점 경계 127×80 mm (메쉬로 계산)",
+   "evidence": "https://emanual.robotis.com/docs/en/platform/op3/introduction/ (verified); https://hsl.robocup.org/wp-content/uploads/2026/03/small_Blenders_FC-specs-698052b2b0901.pdf (verified); https://github.com/ROBOTIS-GIT/ROBOTIS-OP3-Common ll6.stl (verified, 계산)",
+   "side_effects": "사례"
+  },
+  {
+   "name": "RoboCup Humanoid League 발 크기 규칙 (2021)",
+   "finding": "작은 2족 로봇에서 발 크기의 실용 상한을 COM 높이로 정한 규칙이다. unistar 2족(COM 0.2096 m)에 적용하면 발 하나 면적 상한이 6645 mm²(예 100×67 mm)이고, 지금 충돌 기준 발은 그 31%다. 발을 키울 여지가 크다는 근거다.",
+   "numbers": "각 발은 면적 (2.2·H_COM)²/32 사각형 안, 장단변비 1.2–3.5. unistar: H_COM 0.2096 m → 6645 mm², 현재 45.6×45.6 = 2079 mm² (derived.out)",
+   "evidence": "https://cdn.robocup.org/hl/wp/2021/06/V-HL21_Rules_v4.pdf (verified, 본문 직접 읽음)",
+   "side_effects": "규칙 참고"
+  },
+  {
+   "name": "unistar 발끝 연장판 (5족 기준 반지름 바깥 = 2족 앞쪽)",
+   "finding": "MuJoCo 기구학으로 확인했다. 5족 자세에서 반지름 바깥쪽 패드(+19.8 mm)가 2족 자세에서는 +z_b, 즉 걷는 앞쪽 +19.8 mm로 간다. 따라서 바깥쪽으로만 발끝을 늘리면 세 가지가 동시에 된다. 2족 앞 지지가 길어지고, 그리퍼로 안쪽에 모을 때 걸리지 않으며, 5족에서는 발 원이 약간 커질 뿐이다. 물건을 앞(+z_b)에 들면 COM이 앞으로 가므로 필요한 방향과도 맞는다. 안쪽(2족 뒤꿈치)으로 늘리면 그리퍼에서 손끝끼리 부딪히므로 10 mm 이하를 권한다 (추정).",
+   "numbers": "foot_axes.out: 2족 발 간격 87.0 mm, COM 높이 0.2096 m, 패드 ±19.8 mm(+r 3 mm). derived.out: 앞 지지 22.8 → 35/45/60 mm이면 기울기 여유 6.2 → 9.5/12.1/16.0°. CoP를 발끝에 둘 때 pitch·knee 토크 다리당: 물건 0 kg 0.101/0.155/0.199 N·m, 0.3 kg 0.134/0.206/0.265 N·m (22.8/35/45 mm). 2족 전체 높이 약 0.37–0.40 m (biped_height.out, 충돌 geom 경계구 상한)",
+   "evidence": "<scratch>/hw_biped/parts/scripts/foot_axes.py (+ .out), derived.py; 모델 deploy/sim2sim/unistar_scene.xml",
+   "side_effects": "추가 질량: 발 하나 PLA판+TPU 약 3 g (추정), 5개 15 g. 정강이(17.2 g) 끝 질량이 약 17% 늘어 공중 다리 스윙 관성이 약간 커진다. 5족: 발 원 반지름 0.153 → 약 0.17 m (추정), 보행 영향 작음. 롤링: 바퀴 접촉면이 축 방향 한쪽(+z_b)으로만 넓어져 비대칭이다. 옆으로 기우는 성질이 바뀔 수 있다. 일어서기·눕기: 발 모서리 접촉이 바뀐다. 그리퍼: 손끝이 바깥으로만 길어져 쥐는 공간은 유지되나, 작은 물체를 손끝으로 집을 때 끝이 둔해진다. 5개 다리 모두 같게 바꾸면 5회 대칭 유지. 재학습: 충돌 형상이 바뀌므로 4개 정책 모두 재학습·미세조정 필요. 난이도: 낮음(출력)~중간(재학습)."
+  },
+  {
+   "name": "발 수직축(비틀림) 마찰: 소프트 핑거 모델과 MuJoCo condim 4",
+   "finding": "한 발로 설 때 몸이 수직축으로 도는 것을 막는 힘은 접촉면 크기와 μ에 비례한다. 지금 X자 패드(중심에서 28 mm)는 지름 26 mm 원판만 있을 때보다 약 3배 강하다. 패드 간격을 넓히거나 μ를 올리면 그에 비례해 커진다. 시뮬레이션은 이미 condim 4(비틀림 계수 0.005 m)다. 발을 바꾸면 패드 배치를 그대로 충돌 모델에 넣어야 한다.",
+   "numbers": "Ciocarlie: 마찰 타원체 fx²+fy²+τz²/ez² ≤ μ²fn², 최대 τz = ez·μ·fn. 균일 압력 원판은 ez = 2R/3 (유도). derived.out, 전체 하중 8.84 N을 한 발로 받을 때 μ 0.5/0.8/1.2 순: 원판만 0.038/0.061/0.092, X 패드 0.124/0.198/0.297, 두 발 간격 효과 0.192/0.308/0.461 N·m. MuJoCo 비틀림 0.005 m × N = 0.044 N·m. 현재 모델 friction (0.8, 0.005, 0.0001), condim 4 (unistar_rl/robot.py:124–130)",
+   "evidence": "https://www.cs.columbia.edu/~allen/PAPERS/iros05.pdf (verified, 본문 III절); https://mujoco.readthedocs.io/en/stable/computation/index.html (verified: condim 4는 비틀림 마찰, 계수 단위는 길이=접촉면 지름); Zhou 2018 회전 미끄럼(https://www.mdpi.com/2076-3417/8/9/1554)은 403으로 검색 요약만 봄",
+   "side_effects": "기구 변경 아님. 패드 간격을 넓히는 것은 위 발끝 연장안과 같이 묶인다."
+  },
+  {
+   "name": "ODRI Bolt (점 발 2족, 반례)",
+   "finding": "점 발 2족은 평평한 발이 없어 지지 다각형이 작고, 걸으려면 계속 발을 디뎌야 한다. Bolt는 yaw 관절도 없어 방향을 바꾸기 어렵다. unistar는 평평한 발과 yaw 관절이 있으므로 이 장점을 유지·확대하는 쪽이 맞다. 이후 Bolt는 수동 발목과 선 접촉 발로 바꿨다고 하나 확인하지 못했다.",
+   "numbers": "다리당 3자유도 토크 제어, 점 발, yaw 능동 없음, actor에 각속도 있음 (2508.02194). 6dof v1 1.34 kg·다리 200 mm·수동 발목은 검색 요약만",
+   "evidence": "https://arxiv.org/html/2508.02194v1 (verified); https://www.mintlify.com/open-dynamic-robot-initiative/open_robot_actuator_hardware/robot-platforms/biped-bolt (410, 미확인)",
+   "side_effects": "사례"
+  },
+  {
+   "name": "실리콘 패드 (Smooth-On Dragon Skin 20/30A) 마찰",
+   "finding": "실리콘 패드는 하중이 작을수록 μ가 크다 (역 멱법칙). 접촉 면적이 클수록 μ가 크다. unistar의 발 하나 하중(2족 4.4–8.8 N, 패드당 1–2 N)과 쥐는 힘(0.2–1.5 N) 범위에서는 μ 1 이상을 기대할 수 있다 (추정, 멱법칙 외삽). 마찰만으로 들 때 필요한 쥐는 힘이 출력 플라스틱 대비 3–5배 줄어든다. EPFL 손도 손끝에 Dragon Skin 20을 썼다.",
+   "numbers": "Leddy & Dollar Table II, DS30A 대 아크릴: 정육면체 패드 0° μs 6.10/1.71/1.17 (1/12.5/25 N), μk 2.50/1.49/1.09. 작은 90° 패드 μs 1.67/0.49/0.33. DS20: Shore 20A, SG 1.08. derived.out, 마찰만으로 0.3 kg 들 때 손가락 3개 각 수직력·팔길이 0.1 m 토크: μ 0.3 → 3.27 N, 0.327 N·m; μ 1.2 → 0.82 N, 0.082 N·m; μ 1.7 → 0.58 N, 0.058 N·m",
+   "evidence": "https://www.eng.yale.edu/grablab/pubs/Leddy_ICRA2020.pdf (verified, 표 직접 읽음); https://www.smooth-on.com/products/dragon-skin-20/ (verified)",
+   "side_effects": "추가 질량: 1–1.5 mm 층으로 발 하나 약 1 g 이하 (추정). 2족: 연한 층이 발목 스프링처럼 기울기를 만들므로 1–2 mm 이하로 (추정). 먼지가 묻으면 마찰이 떨어지고 닳는다. 5족·롤링: 마찰이 커져 제자리 돌기에서 긁힘이 늘 수 있다. 그리퍼: 잡기에 유리. 재학습: 마찰 무작위화 범위만 넓히면 됨 (예: RAMBO 0.5–1.5). 난이도: 낮음(주조 또는 붙이기)."
+  },
+  {
+   "name": "우레탄 패드 (Smooth-On VytaFlex 30, Yale OpenHand)",
+   "finding": "Yale OpenHand가 손가락 패드 표준으로 쓰는 우레탄이다. 홈이 있는 우레탄 패드는 μs 약 0.69이고, 매끈한 출력 ABS는 0.13–0.32다. 출력 플라스틱 손끝에 우레탄을 덧대면 마찰이 2.2–5.5배 커진다. 실리콘보다 질기다.",
+   "numbers": "Spiers 2018: VytaFlex 패드 μs 0.692(알루미늄)/0.688(ABS), 매끈한 ABS 삽입물 0.315/0.125. 패드 30×95 mm, 홈 깊이 0.6 mm·간격 3 mm, 두께 4.6 mm. VytaFlex 30: Shore 30A, SG 1.02. OpenHand Finger Guide: 관절 PMC-780, 패드 VytaFlex 30",
+   "evidence": "https://www.eng.yale.edu/grablab/pubs/Spiers_RAL2018.pdf (verified); https://www.eng.yale.edu/grablab/openhand/OpenHand%20Finger%20Guide.pdf (verified); https://www.smooth-on.com/products/vytaflex-30/ (verified)",
+   "side_effects": "실리콘 항목과 같음. 질량 1 g 이하/발 (추정). 경화 16 h."
+  },
+  {
+   "name": "TPU 95A 밑창·손끝 (현재 재질)",
+   "finding": "지금 TPU 패드는 걷기에는 충분하다. 다만 TPU 95A의 μ를 직접 잰 1차 자료는 찾지 못했다. 시뮬레이션 μ 0.8은 가정값으로 다뤄야 한다. PincOpen 저자는 단단한 PLA·PETG 손끝 위에 얇은 미끄럼 방지층(3M GM400)을 붙이는 쪽을 선호한다. 반복해서 같은 모양으로 쥐기 때문이다. unistar의 발=손끝에도 맞는 방식이다.",
+   "numbers": "Ultimaker TPU 95A TDS: Shore 95A, SG 1.22, 인장 탄성률 26 MPa, 마모 0.06 g(ASTM D4060). Open Duck 밑창 TPU 40% 인필. PincOpen: TPU 손끝 30–50% 인필, 또는 단단한 손끝 + GM400",
+   "evidence": "https://www.utwente.nl/en/rpl/Data%20sheets/Ultimaker%203/TPU%2095A.pdf (verified); https://pollen-robotics.github.io/PincOpen/docs/grip_tip.html (verified); TPU 60A > 95A 마찰 비교(https://www.mdpi.com/2079-6412/15/1/84)는 403으로 검색 요약만; TU Delft TPU 95A 패턴 논문은 엠바고",
+   "side_effects": "재질 유지 시 변화 없음. GM400을 덧대면 0.5 g 미만 (추정)."
+  },
+  {
+   "name": "ETH Fingers as Legs (손끝 마찰 실측 보정, 몸통 등에 짐)",
+   "finding": "Pi Zero 2 W급 0.8 kg 손 로봇이다 (unistar와 같은 연산 등급). 학습 전에 손끝 마찰을 하드웨어에서 당겨 재서 보정했고, 짐(80 g)은 손가락이 아니라 등 모듈에 실었다. unistar도 발바닥 μ를 실측하고, 무거운 짐은 몸통에 싣는 쪽이 맞다는 근거다.",
+   "numbers": "818 g (WUJI 손 738 g + 등 모듈 80 g: Pi Zero 2 W, BNO085, 4셀 LiPo). 손끝 μk 0.88 (0.80–0.97, 손끝 당김 3회). 지연 약 19 ms. 짐 80 g, COM 무작위 ±10/15 mm. actor에 각속도 있음. 잡고 나르기는 시연하지 않음",
+   "evidence": "arXiv 2609.17172 (verified, 이전 세션에 내려받은 본문 <scratch>/carry/prior/dl_papers/2609.17172.raw.txt)",
+   "side_effects": "사례"
+  },
+  {
+   "name": "EPFL 분리형 기어가는 손 (양면 손가락, 실리콘 손끝, 등에 얹기)",
+   "finding": "unistar와 가장 비슷한 선례다. 손가락을 양방향으로 굽혀 손바닥 양쪽에서 쥐고, 물체를 등에 얹은 뒤 손가락 하나로 눌러 나른다. 잡는 손가락이 수동 지지 다리도 겸한다. unistar의 pitch(−110..+120°)와 knee(±100°)도 양쪽으로 굽으므로, 2족에서 위쪽 세 다리를 +z_b(앞) 쪽으로 감을 수 있다. 짐은 10–20 g이었고, 200 g 넘는 짐은 시험하지 않았다고 저자가 밝혔다.",
+   "numbers": "XC330-T288-T(0.92 N·m @11.1 V, XL330의 약 1.8배), PLA 브래킷, Dragon Skin 20 손끝, 아크릴 손바닥(지름 160 mm). 도킹: 네오디뮴 자석 정렬 + 모터 볼트 잠금(팔 쪽). 짐 10–20 g",
+   "evidence": "https://doi.org/10.1038/s41467-025-67675-8 (PMC12819392; verified, 이전 세션 본문 <scratch>/carry/prior/dl_epfl/epfl_fulltext.txt)",
+   "side_effects": "사례"
+  },
+  {
+   "name": "케이징에서 잡기로 (Rodriguez·Mason·Ferry, IJRR 2012)",
+   "finding": "손가락 두 개에서는 모든 케이지(물체를 가둔 상태)가 그대로 잡기로 이어진다. 세 개 이상에서는 그렇지 않다. 그래서 unistar 세 다리 운반은 쥐는 힘(마찰 잡기)에 기대기보다, 다리로 가두고 무게는 받침(몸통 턱·다리 아래면)이 받는 형태 폐합으로 설계하는 편이 안전하다. 가둔 상태만으로 운반이 끝나야 한다.",
+   "numbers": "IJRR 31(7):886–900, 2012",
+   "evidence": "https://publications.ri.cmu.edu/from-caging-to-grasping-2/ (verified, 초록)",
+   "side_effects": "이론 근거. 받침 설계는 아래 '몸통 앞면 턱' 항목 참고."
+  },
+  {
+   "name": "몸통 앞면 테두리 턱(요람) + 몸통에 싣기",
+   "finding": "짐을 몸통에 싣는 방식은 서로 다른 팀이 반복해서 택했다 (EPFL 등, Tsvetkov 100 g, ETH 80 g 등 모듈). unistar 2족에서 몸통 원판이 서고 윗면(+z_b)이 앞을 본다. 그래서 윗판 가장자리(뚜껑 r 0.044 바깥, r 0.06–0.09)에 연속된 낮은 턱(링)을 두면, 2족에서 아래쪽 부분이 짐 받침이 된다. 링 모양이라 어느 쌍으로 서도 같다 (5회 대칭 유지). 세 다리는 가두기만 한다. 짐이 원판 앞에 있으므로 발끝 연장과 같이 써야 한다 (추정, 기하·정역학 확인 필요).",
+   "numbers": "선례: Tsvetkov 2022 1.48 kg 로봇이 100 g을 등에 실음, EPFL 10–20 g, ETH 80 g. 턱 높이 8–10 mm, 질량 5–10 g (추정)",
+   "evidence": "arXiv 2207.08765, 2609.17172, s41467-025-67675-8 (verified, 이전 세션 본문); 링 턱 개념은 이 조사의 추론 (추정)",
+   "side_effects": "추가 질량 5–10 g (추정). 5족: 턱이 위를 향해 영향 없음. 롤링: 턱이 바퀴 옆면에 있어 영향 작음. 그리퍼·도킹: 턱이 팔 쪽 면에 있으므로 팔 어댑터와 간섭하는지 확인해야 한다. 뚜껑(도킹 면) 자체는 비워 둔다. 일어서기·눕기: 뒤집힌 상태(뚜껑이 바닥)에서 턱이 먼저 닿아 posture 정책 재학습이 필요하다. 재학습: 2족 운반 정책은 새로 만들고, posture는 미세조정. 난이도: 낮음(출력)~중간."
+  },
+  {
+   "name": "Fin Ray 손끝 (3D 출력 감싸기 손가락)",
+   "finding": "구동 없이 물체 모양을 따라 감싸는 수동 손끝이다. unistar에서는 발바닥에 달면 2족 지지가 물렁해져 맞지 않는다. 정강이 옆면(발바닥이 아닌 쪽)에 짧게 달아 감싸기 쥐기에만 쓰는 형태가 가능하다 (추정).",
+   "numbers": "손가락 3개, 길이 50 mm, Formlabs elastic 40A. 그리퍼 68 g(모터 제외, 상용 200 g 대비). 200 g ABS 원통(지름 50 mm)을 약 2.4 N으로 쥠. 음식 집기 0.1–3 N",
+   "evidence": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8538355/ (verified, Yang et al. Micromachines 2021 12:1141)",
+   "side_effects": "추가 질량 다리당 3–6 g (추정, 5개 다리 모두면 15–30 g). 5족·롤링: 정강이 옆면이라 땅에 닿지 않는 자세가 대부분이나 넘어질 때 닿는다. 그리퍼: 감싸 쥐기 개선. 재학습: 충돌 형상이 바뀌어 모든 정책 미세조정. 난이도: 중간."
+  },
+  {
+   "name": "수동 쌍안정 클립 (무전력 유지 그리퍼)",
+   "finding": "눌러 닫히고(접촉 충격으로 작동), 닫힌 뒤에는 전력 없이 하중을 버티는 3D 출력 쌍안정 기구다. 손잡이나 막대가 있는 정해진 운반 용기라면, 정강이에 단 갈고리형 클립이 서보 토크 없이 짐을 건다. 일반 물체에는 맞지 않는다. 풀 때는 유지력보다 큰 힘으로 밀거나 당겨야 한다.",
+   "numbers": "Zhang·Sun·Zhao ICRA 2019: 3D 출력 유연 쌍안정 그리퍼, 열 때 필요한 힘 > 로봇 무게 (세부 수치는 그림에 있어 추출 못 함). Hsiao et al. TMECH 2022 MIP 그리퍼: 정지 잡기에서 그리퍼/물체 질량비 0.75%",
+   "evidence": "https://par.nsf.gov/servlets/purl/10176351 (verified, 본문 텍스트); https://par.nsf.gov/biblio/10338705 (verified, 초록)",
+   "side_effects": "추가 질량 클립당 5–10 g (추정). 일부 다리에만 달면 5회 대칭이 깨져 운반 다리·지지 쌍이 고정된다. 모든 다리에 달면 25–50 g. 그리퍼: 손끝 형상이 바뀐다. 재학습: 운반 정책 + 충돌 형상. 난이도: 중간~높음."
+  },
+  {
+   "name": "네오디뮴 자석 + 강판 (supermagnete S-10-03-N)",
+   "finding": "운반 용기에 강판을 붙이면 다리 끝 자석이 서보 토크 없이 붙잡는다. 수직으로 당기는 힘은 크지만 미끄럼 방향은 약 20%뿐이라 방향 설계가 중요하다. myAHRS+의 지자기 센서와 XL330 내부 엔코더 근처는 피해야 한다 (추정, 제조사 자료 미확인).",
+   "numbers": "지름 10 × 3 mm N42, 1.8 g, 흡착 약 17.7 N, 미끄럼 약 3.55 N (강판 기준). derived.out: 팔길이 30 mm에서 수직 당김 0.531 N·m, 미끄럼 방향 0.106 N·m",
+   "evidence": "https://www.supermagnete.de/eng/disc-magnets-neodymium/disc-magnet-diameter-10mm-height-3mm-neodymium-n45-nickel-plated_S-10-03-N (verified). K&J Magnetics는 403",
+   "side_effects": "추가 질량 자석당 1.8 g. 일반 물체에는 못 쓰고 강판 달린 용기 전용. 발에 달면 5족 보행 중 철제 바닥에 붙는다. 재학습: 운반 정책만. 난이도: 낮음."
+  },
+  {
+   "name": "LocoMan (Go1 정강이 그리퍼)",
+   "finding": "들고 있는 다리가 계속 걷게 하려면 그리퍼가 다리 위에 있어야 한다. 이 사례는 Dynamixel 그리퍼를 추가한 것이라 이번 범위에서는 참고안이다. 수동 버전으로 옮기면 정강이 갈고리·클립이 된다. 뒷다리로 서서 두 앞다리로 조작하는 것은 준정적이었고, 그 상태로 걷지는 않았다.",
+   "numbers": "정강이 조작기 하나 147 g, 4 Dynamixel(그리퍼 1 포함). 운반 보행은 네 다리 트롯 0.15 m/s",
+   "evidence": "arXiv 2403.18197 (verified, 이전 세션 본문 <scratch>/carry/prior/dl_papers/2403.18197.raw.txt)",
+   "side_effects": "서보 추가안이므로 참고만"
+  },
+  {
+   "name": "Lee Spring LTR051J08S 비틀림 스프링 (중력 보상 후보 크기)",
+   "finding": "약한 스프링(0.052 N·m/rad)을 크게 예압하면 거의 일정한 토크를 얹을 수 있다. 공중·운반 다리 pitch의 0.1–0.3 N·m를 덜어줄 크기다. 단 고정 스프링은 모드마다 중력 방향이 달라 한 모드만 돕고 다른 모드에서는 서보가 스프링을 이겨야 한다 (5족 서기, 2족 공중 다리, 그리퍼 거꾸로 매달림). 그래서 운반 자세 근처 각도에서만 걸리는 한쪽 스프링(데드밴드)이나, 다리 동작으로 거는 걸쇠식이어야 한다 (추정).",
+   "numbers": "외경 21.82 mm, 선경 1.3 mm, 7.5회, 다리 50.8 mm, 몸통 길이 11.02 mm, 최대 326.75 N·mm @ 360°, 0.01 lb(약 4.5 g). derived.out: 0.908 N·mm/° = 0.052 N·m/rad. 0.1/0.2/0.3 N·m에 예압 110/220/331°, ±30°에서 ±0.027 N·m",
+   "evidence": "https://www.leespring.com/product/torsion-spring-ltr051j08s-stainless-steel (verified)",
+   "side_effects": "추가 질량: 스프링 약 4.5 g + 출력 하우징 3–5 g (추정), 관절 하나당 약 8–10 g. 대칭을 위해 5개 다리 모두면 40–50 g. 관절 폭은 XL330 20 mm에 12–15 mm 늘어남 (추정). 그리퍼: 손가락 굵기 증가. 재학습: 스프링이 걸리는 각도 범위가 쓰이는 모든 모드. MuJoCo 선형 joint stiffness로는 데드밴드를 못 넣어 액추에이터 모델에 따로 추가해야 한다. 난이도: 중간~높음."
+  },
+  {
+   "name": "Lee Spring LTML060H05M (소형, 걸쇠 복귀용)",
+   "finding": "중력 보상에는 너무 약하다 (최대 0.032 N·m). 클립·걸쇠·쌍안정 기구의 복귀 스프링 크기로 알맞다.",
+   "numbers": "외경 6.2 mm, 선경 0.61 mm, 2.75회, 다리 22 mm, 최대 31.97 N·mm @ 64°, 음악선",
+   "evidence": "https://www.leespring.com/product/torsion-spring-ltml060h05m-music-wire (verified)",
+   "side_effects": "질량 1 g 미만 (추정). 걸쇠 부품으로만 쓴다."
+  },
+  {
+   "name": "클러치 평행 탄성 구동기 (Haeufle et al., BioRob 2012)",
+   "finding": "평행 스프링은 효과가 크다는 1차 실험 근거다. 동시에 필요 없을 때 스프링을 빼는 장치(전기 클러치)가 왜 필요한지도 보여준다. unistar는 구동기·전력을 추가할 수 없으므로, 클러치 대신 다리 동작으로 거는 수동 걸쇠나 각도 데드밴드로 같은 효과를 노려야 한다 (추정).",
+   "numbers": "무릎 신전근 흉내 실험: 에너지 약 80%, DC 모터 최고 토크 약 66% 감소. 인용된 외골격 이론치: 발목 48%, 고관절 66%. 클러치 Reell EC30XP: 최대 3.4 N·m, 연결 시 3.5 W",
+   "evidence": "https://www.ri.cmu.edu/app/uploads/2017/11/PaperBioRob.pdf (verified, 본문)",
+   "side_effects": "전기 클러치는 구동기 추가라 범위 밖. 개념만 차용."
+  },
+  {
+   "name": "평형점 조절 비틀림 스프링 (Belov et al., arXiv 2411.18295)",
+   "finding": "Dynamixel과 웜기어로 스프링 평형점을 옮기면 자세마다 맞출 수 있다. 서보를 하나 더 쓰므로 참고안이다. 결과는 시뮬레이션뿐이고, 실기에서는 마찰 때문에 이득이 줄 것이라고 저자도 썼다. 교훈은 고정 스프링이 한 자세·궤적에만 최적이라는 점이다.",
+   "numbers": "0.28 m 허벅지·정강이 다리 시험대, Gazebo. 에너지 비 Ea/E0 0.15–3.9% (단위·정의 불명확)",
+   "evidence": "https://arxiv.org/html/2411.18295v1 (verified)",
+   "side_effects": "추가 서보 → 기본안 제외"
+  },
+  {
+   "name": "XL330-M288-T 실제 질량과 다리 질량 구성",
+   "finding": "다리 질량의 62%가 서보라, 출력 부품을 경량화해도 효과가 작다 (다리당 최대 약 10 g). 공중·운반 다리의 중력 토크는 정해진 자리에 있는 서보 질량이 좌우한다. 모델은 XL330을 20 g으로 잡아 실제(18 g)보다 30 g 무겁다. 보수적인 쪽이다.",
+   "numbers": "e-Manual: 18 g, 20.0×34.0×26.0 mm, 0.52 N·m @5 V 1.47 A, 103 rpm @5 V, 기어비 288.4, 연속 정격 표기 없음. derived.out: 다리 96.5 g 중 서보 60 g(모델), 출력·TPU 36.5 g",
+   "evidence": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/ (verified); unistar_description/urdf/unistar.urdf.xacro",
+   "side_effects": "정보"
+  },
+  {
+   "name": "Bambu PAHT-CF (나일론12 탄소섬유)",
+   "finding": "보통 출력 재료 중 밀도 대비 강성이 가장 높다 (PLA의 1.7배). 충격 강도도 2.9배라 넘어질 때 깨지는 엉덩이·발 부품에 좋다. 같은 형상·같은 채움비로 바꾸면 다리당 출력 부품이 −5.3 g(−15%) 준다.",
+   "numbers": "밀도 1.06 g/cm³, E(XY) 3860 MPa, 굽힘 탄성률 4230 MPa, 인장 92 MPa, 충격 22.8 kJ/m² (건조 상태). 노즐 260–290 °C, 건조 80 °C 8–12 h. derived.out: E/ρ 3642 (PLA 2161), 다리당 출력 부품 31.2 g (PLA 36.5 g)",
+   "evidence": "https://uwaterloo.ca/rapid-prototyping-centre/sites/default/files/uploads/documents/bambu_paht-cf_technical_data_sheet_v2.pdf (verified)",
+   "side_effects": "추가 질량 −5 g/다리 (−27 g, 5개 다리). 모든 모드가 약간 가벼워진다. 흡습하면 물성이 떨어진다. 경화 노즐과 고온 출력이 필요하다. 재학습: 질량 무작위화 범위 안이면 미세조정 (추정). 난이도: 중간."
+  },
+  {
+   "name": "Bambu PLA / PLA-CF / PETG-CF 비교",
+   "finding": "같은 밀도에서 PLA-CF는 굽힘 강성이 PLA보다 35% 높아 허벅지·정강이 같은 굽힘 부재에 맞다. PETG-CF는 강성은 낮지만 충격 강도가 2배라 땅에 부딪히는 부품에 맞다.",
+   "numbers": "PLA Basic: 1.24 g/cm³, E 2680, 굽힘 2750, 인장 39 MPa, 충격 7.9 kJ/m². PLA-CF: 1.22, E 2790, 굽힘 3700, 인장 38. PETG-CF: 1.25, E 2460, 굽힘 2890, 인장 59, 충격 15.7 (모두 XY, 100% 인필 시편)",
+   "evidence": "https://cdn.shopify.com/s/files/1/0380/5149/files/Bambu_PLA_Basic_Technical_Data_Sheet.pdf, .../Bambu_PLA-CF_Technical_Data_Sheet.pdf, .../Bambu_PETG-CF_Technical_Data_Sheet.pdf (모두 verified)",
+   "side_effects": "질량 변화 거의 없음 (밀도 비슷). 재학습 불필요 (추정). 난이도: 낮음."
+  },
+  {
+   "name": "인필 밀도와 강도·강성 (Hozdić et al., Polymers 2024)",
+   "finding": "PLA 허니콤 인필 40%의 인장 강도는 꽉 채운 것의 절반이다. 측정 탄성률은 흩어짐이 커서 80%가 60%보다 낮게 나왔다. unistar 출력 부품의 0.76 g/cm³는 PLA의 약 61%이므로, 지금도 꽉 채운 것의 약 0.6배 강도로 보인다 (추정). 굽힘 부재는 벽·표피가 강성을 좌우하므로 (보 이론, 추정), 인필을 줄이고 벽 3–4겹을 유지하는 편이 무게당 강성에서 유리하다. Open Duck은 전 구조를 PLA 15% 인필로 걷는다.",
+   "numbers": "PLA 허니콤 40/60/80/100%: 인장 22.49/26.95/35.54/45.00 MPa, E 595/749/577/1051 MPa (표 4, 윤활유 노출 전). PLA+CF: 23.09/27.49/34.74/42.54 MPa",
+   "evidence": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11315003/fullTextXML (verified, DOI 10.3390/polym16152228 표 직접 읽음)",
+   "side_effects": "인필을 낮추면 질량이 줄지만 다리 출력 부품 36.5 g이 상한이다. 충격 부품은 유지."
+  },
+  {
+   "name": "Go2 뒷다리 2족 (Zhang·Corcodel·Zhao, arXiv 2507.20382, Humanoids 2025)",
+   "finding": "actor에 각속도를 넣지 않고 두 다리로 걷는 RL이 실기에서 된 사례다. unistar 규칙과 맞으므로 제어 쪽 가능성의 근거가 된다. 하드웨어는 바꾸지 않았고, 발 형상은 논문에 없다. 짐 질량·위치도 밝히지 않았다. COM과 지지 다리 사이 각도 보상을 썼다. 발을 키우면 이 여유가 직접 커진다.",
+   "numbers": "actor 입력: 관절 위치·속도 12+12, 투영 중력 3, 이전 행동 12, 명령 (vx, vy, ωyaw, z, f). PD Kp 25, Kd 0.6, 50 Hz. 보상 arctan(Δx_b/Δz_b)",
+   "evidence": "https://arxiv.org/html/2507.20382v1 (verified)",
+   "side_effects": "사례"
+  },
+  {
+   "name": "RAMBO (Go2 2족 서서 앞다리 조작, RA-L 2025)",
+   "finding": "뒷다리로 서고 걸으면서 앞다리로 카트를 밀고, 주사위를 쥐고, 접시를 든다. 2족 모드에서 몸 높이를 0.45 m(4족 0.3)로 올리고 끝점 힘 명령을 ±20 N으로 줄였다. 마찰 무작위화 0.5–1.5는 unistar 밑창 재질을 바꿀 때 참고할 범위다. actor에 각속도가 있어 unistar 규칙과는 다르다.",
+   "numbers": "2족 끝점 힘 명령 [−20, 20] N/축 (4족 ±30 N), 마찰 [0.5, 1.5], Kp 40, Kd 1.0, 전진 명령 ±0.5 m/s. 짐 질량은 보고 안 함",
+   "evidence": "https://arxiv.org/html/2504.06662v2 (verified)",
+   "side_effects": "사례"
+  }
+ ],
+ "key_claims": [
+  {
+   "claim": "5족 자세에서 반지름 바깥쪽 발 패드가 2족 자세에서는 +z_b(걷는 앞) 쪽이 된다 (패드 +19.8 mm가 그대로 앞 +19.8 mm)",
+   "value": "radial +19.8 mm → fwd(+z_b) +19.8 mm, 2족 발 간격 87.0 mm",
+   "script": "<scratch>/hw_biped/parts/scripts/foot_axes.py"
+  },
+  {
+   "claim": "2족 기본 자세 COM 높이(발바닥 기준)와 전체 질량",
+   "value": "0.2096 m, 0.9011 kg",
+   "script": "<scratch>/hw_biped/parts/scripts/foot_axes.py"
+  },
+  {
+   "claim": "현재 앞뒤 지지 반길이와 정적 기울기 여유, 발끝을 35/45 mm로 늘렸을 때",
+   "value": "22.8 mm, 6.2°; 9.5° / 12.1°",
+   "script": "<scratch>/hw_biped/parts/scripts/derived.py"
+  },
+  {
+   "claim": "CoP를 발 끝에 둘 때 필요한 pitch·knee 토크, 다리당 (물건 0 / 0.3 kg)",
+   "value": "22.8 mm: 0.101 / 0.134 N·m; 45 mm: 0.199 / 0.265 N·m",
+   "script": "<scratch>/hw_biped/parts/scripts/derived.py"
+  },
+  {
+   "claim": "RoboCup HL21 규칙으로 본 unistar 발 면적 상한 대비 현재 발",
+   "value": "상한 6645 mm², 현재 2079 mm² (31%)",
+   "script": "<scratch>/hw_biped/parts/scripts/derived.py"
+  },
+  {
+   "claim": "한 발 수직축 마찰 모멘트 μ 0.8: 26 mm 원판만 / X 패드(r 28 mm) / 두 발 간격 효과",
+   "value": "0.061 / 0.198 / 0.308 N·m",
+   "script": "<scratch>/hw_biped/parts/scripts/derived.py"
+  },
+  {
+   "claim": "비교 2족 발 크기 (경계상자): Microduck / Open Duck v2 TPU 밑창 / OP3",
+   "value": "41.1×54.0 mm / 101.9×40.7 mm / 127×80 mm",
+   "script": "<scratch>/hw_biped/parts/scripts/stl_bbox.py, stl_sole.py"
+  },
+  {
+   "claim": "실리콘 Dragon Skin 30A 패드 μs (대 아크릴, 큰 정육면체 패드, 하중 1/12.5/25 N)",
+   "value": "6.10 / 1.71 / 1.17",
+   "script": "Leddy & Dollar ICRA 2020 Table II (verified)"
+  },
+  {
+   "claim": "VytaFlex 우레탄 패드 μs vs 매끈한 출력 ABS (대 알루미늄/ABS)",
+   "value": "0.692/0.688 vs 0.315/0.125",
+   "script": "Spiers et al. RAL 2018 (verified)"
+  },
+  {
+   "claim": "0.3 kg을 마찰만으로 들 때 손가락당 토크 (팔길이 0.1 m, 손가락 3개)",
+   "value": "μ 0.3: 0.327 N·m; μ 0.69: 0.142; μ 1.2: 0.082; μ 1.7: 0.058",
+   "script": "<scratch>/hw_biped/parts/scripts/derived.py"
+  },
+  {
+   "claim": "Lee LTR051J08S 강성과 0.2 N·m에 필요한 예압",
+   "value": "0.052 N·m/rad (0.908 N·mm/°), 예압 220°, ±30°에서 ±0.027 N·m",
+   "script": "<scratch>/hw_biped/parts/scripts/derived.py"
+  },
+  {
+   "claim": "평행 스프링 효과 (클러치 PEA 실험)",
+   "value": "에너지 −80%, 모터 최고 토크 −66%",
+   "script": "Haeufle et al. BioRob 2012 (verified)"
+  },
+  {
+   "claim": "다리 질량 구성과 PAHT-CF로 바꿀 때 절감",
+   "value": "다리 96.5 g 중 서보 60 g(62%); 출력 부품 36.5 → 31.2 g/다리 (−15%)",
+   "script": "<scratch>/hw_biped/parts/scripts/derived.py"
+  },
+  {
+   "claim": "XL330-M288-T 실제 질량 (모델은 20 g)",
+   "value": "18 g → 모델이 15개 합 30 g 무거움",
+   "script": "ROBOTIS e-Manual (verified)"
+  },
+  {
+   "claim": "PLA 허니콤 인필 40/60/80/100% 인장 강도",
+   "value": "22.49 / 26.95 / 35.54 / 45.00 MPa",
+   "script": "Hozdić et al. Polymers 2024 Table 4 (verified)"
+  },
+  {
+   "claim": "자석 S-10-03-N 흡착/미끄럼 힘",
+   "value": "17.7 N / 3.55 N, 1.8 g",
+   "script": "supermagnete 제품 페이지 (verified)"
+  },
+  {
+   "claim": "2족 전체 높이 (충돌 geom 경계구 상한)",
+   "value": "약 0.397 m (상한), 실제 약 0.37–0.40 m",
+   "script": "<scratch>/hw_biped/parts/scripts/biped_height.py"
+  }
+ ],
+ "files": [
+  "<scratch>/hw_biped/parts/sources.tsv",
+  "<scratch>/hw_biped/parts/scripts/foot_axes.py",
+  "<scratch>/hw_biped/parts/scripts/foot_axes.out",
+  "<scratch>/hw_biped/parts/scripts/derived.py",
+  "<scratch>/hw_biped/parts/scripts/derived.out",
+  "<scratch>/hw_biped/parts/scripts/biped_height.py",
+  "<scratch>/hw_biped/parts/scripts/biped_height.out",
+  "<scratch>/hw_biped/parts/scripts/stl_bbox.py",
+  "<scratch>/hw_biped/parts/scripts/stl_sole.py",
+  "<scratch>/hw_biped/parts/dl_microduck",
+  "<scratch>/hw_biped/parts/dl_duck",
+  "<scratch>/hw_biped/parts/dl_op3",
+  "<scratch>/hw_biped/parts/dl_papers",
+  "<scratch>/hw_biped/parts/dl_tds"
+ ],
+ "limitations": "1차 자료를 직접 읽지 못한 것:\n- TPU 95A μ를 직접 잰 1차 수치는 찾지 못했다. MDPI Coatings는 403, TU Delft 논문은 엠바고, 3M GM400 자료는 차단됐다. 그래서 TPU μ 0.8은 가정값이다.\n- K&J Magnetics, Zhou 2018 회전 미끄럼 논문(MDPI), ODRI Bolt 6dof(1.34 kg)·포럼 글은 차단·소멸로 검색 요약만 봤다. 표에 'no'로 적었다.\n\n수치를 계산한 방식:\n- Microduck·Open Duck·OP3 발 크기는 STL 경계상자다. 실제 접촉면과는 다를 수 있다. Open Duck 질량 2.06 kg은 구버전 MJCF 합계이고 실측이 아니다.\n- 다음 값은 단순 공식(정적, 하중 균등 가정)으로 낸 것이다: 수직축 마찰 모멘트, 발목 역할 토크, 쥐는 힘, 스프링 예압. 다리 동역학·충격은 빠져 있다.\n- 실리콘 μ를 unistar 하중 범위로 옮긴 값은 Leddy 멱법칙을 외삽한 것이다.\n\n추정인 것:\n- 스프링 하우징·발끝판·턱·클립 질량.\n- 링 턱(요람) 개념과 '한쪽 스프링/걸쇠' 개념. 이 조사의 추론이고 선례 기구는 없다. 정역학·도달 범위를 확인해야 한다.\n- myAHRS+ 지자기와 XL330 엔코더가 자석에 민감한지는 제조사 자료로 확인하지 않았다.\n\n그 밖:\n- EPFL, ETH, LocoMan, Tsvetkov 수치는 이전 세션에 내려받아 검증한 본문을 다시 썼다.\n- 제안 기구를 MuJoCo로 시뮬레이션하지 않았다. 기구학 확인 2개(foot_axes.py, biped_height.py)만 실행했다.\n- 저장소는 수정하지 않았다."
+}

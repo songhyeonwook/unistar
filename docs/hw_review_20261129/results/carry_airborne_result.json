@@ -1,0 +1,938 @@
+{
+  "summary": "Feasibility of unistar detaching from an arm, walking to an object, grasping it with two legs and walking back on three: statics on the MuJoCo model, prior art, independent check, implementation plan",
+  "agentCount": 4,
+  "logs": [],
+  "result": {
+    "statics": {
+      "geometry": "모델: deploy/sim2sim/unistar_scene.xml (MuJoCo 3.11). 계산: statics/s1_geometry.py, 출력은 s1_geometry.out.\n- 엉덩이 yaw 축은 반지름 0.074 m, z=0이고 각도는 다리 1..5가 36/108/180/252/324°이다. 길이는 yaw→pitch 축 0.037, 허벅지(pitch→knee) 0.044, 정강이(knee→발바닥 중심 site) 0.072 m. 다리를 곧게 폈을 때 수평 도달거리는 몸 중심에서 0.227 m.\n- 다리 평면 안의 발 도달 범위(yaw 축 기준, clip 범위 안): 반경 방향 x −0.055..0.153 m, z ±0.116 m. 몸 중심에서 발 반경으로는 0.019..0.227 m. 정강이를 수직으로 세우면(발바닥이 평평하게 닿음) x 0.016..0.082 m, 엉덩이 아래 깊이 0.067..0.116 m.\n- 발: 실물은 지름 26 mm 원판에 X자 팔이 붙은 형태. 충돌 모델은 중심 구(r 4 mm, x=68 mm) 1개와 모서리 패드(r 3 mm, ±19.8/±19.8 mm) 4개다. 몸통 충돌체는 원통 r 0.067 m, z ±0.018이고, 뚜껑은 r 0.044 m로 +0.026까지 올라온다. dock_link는 +0.026.\n- 질량: 전체 0.9011 kg. 몸통 0.4188 kg(46.5 %). 다리 하나 0.0965 kg(10.7 %: hip 0.0471, thigh 0.0322, shin 0.0172), 다리 5개 합 0.482 kg(53.5 %). 잡는 다리 2개만 해도 질량의 21 %라서 COM을 옮긴다.\n- WALK_POSE의 base 높이는 0.085 m(패드 모델 기준). 전체 COM은 base 원점에서 (+0.6, −0.8, −6.6) mm.\n- 해석적 기하(WALK 발 반경 R=0.153 m): 1&2로 잡으면 남는 3·4·5의 삼각형은 몸 중심을 품지 못한다. 3–5 변이 중심 반대쪽 0.309R = 4.7 cm에 있다. 1&3으로 잡으면 남는 2·4·5 삼각형은 중심을 여유 0.309R = 4.7 cm로 품는다. 그래서 1&3(144° 떨어진 쌍)이 기본적으로 유리하다.\n- 토크 기준값: WALK 5족을 수직 접촉력만으로 정적 계산하면 pitch 0.055 N·m. MuJoCo에서 정책 없이 자세만 유지하면 pitch 0.030, knee 0.021 N·m(s1b_sim_hold.py). 기존 보행 정책의 서 있을 때 RMS는 0.18 N·m이므로, 학습된 정책은 정적 최소값의 약 3배를 쓴다고 보면 된다(추정).",
+      "grasp_options": [
+        {
+          "pair": "1&2 (인접 72°)",
+          "mechanism": "앞쪽 옆면 집기(A_front): yaw로 모으고 pitch를 섞음. X패드 가장자리 접촉, 조이는 지렛대 yaw 11 / pitch 20 / knee 10 mm. q1=(0.89,1.19,1.67), 다리2는 거울상 (−0.89,1.19,1.67)",
+          "grasp_location": "앞쪽. 물체 중심이 몸 중심에서 72° 방향 4.9 cm, base 아래 7.9 cm. 3·4·5로 설 때 물체 바닥은 최대 1.1 cm 들림(몸통 h 11.3 cm, s3b_maxlift.py)",
+          "object_width_range_m": "충돌 없음·조임 제어 가능 조건에서 0.015–0.197 (몸 아래 쪽 표본 0.024–0.097)",
+          "squeeze_force_N": "w=4.6 cm: 0.1/0.25/0.52 N·m에서 4.9 / 12.3 / 25.5 N",
+          "max_mass_friction_kg": "m=2μF/g (μ 0.3/0.5/0.8): @0.1 N·m 0.30/0.50/0.80, @0.25 0.75/1.25/2.00, @0.52 1.56/2.60/4.16. 보수적 값(다리 무게 + 물체 무게 + 조임 1–2배를 같이 넣음): @0.1 0.22/0.45/0.41, @0.25 0.54/1.13/1.06, @0.52 1.13/2.35/2.24",
+          "notes": "잡는 힘은 가장 세다. 대신 물체가 앞에 있어 COM이 지지 삼각형 앞변 쪽으로 가므로 삼각대 여유가 2.6→0.6 cm(0→0.3 kg)로 작다. s2_grasp.py"
+        },
+        {
+          "pair": "1&2 (인접)",
+          "mechanism": "배 밑 yaw 집기(A_under): 조이는 힘은 거의 yaw(지렛대 51 mm). q1=(0.74,2.03,1.07)",
+          "grasp_location": "배 밑 중앙(r 0.8 cm). 물체 중심이 base 아래 6.2 cm. 물체를 최대 2.7 cm 들 수 있음",
+          "object_width_range_m": "0.022–0.097 (몸 아래 쪽 표본)",
+          "squeeze_force_N": "w=5.3 cm: 1.9 / 4.9 / 10.1 N",
+          "max_mass_friction_kg": "단순 2μF/g: @0.1 0.12/0.19/0.31, @0.25 0.30/0.50/0.79, @0.52 0.62/1.03/1.65. 보수적 값: @0.1 0.06/0.10/0.16, @0.25 0.15/0.25/0.40, @0.52 0.31/0.52/0.82",
+          "notes": "yaw 관절이 조임과 무게를 같이 진다. 0.3 kg을 들면 yaw_1이 0.30 N·m (s3)"
+        },
+        {
+          "pair": "1&2 (인접)",
+          "mechanism": "발바닥 맞대기 pitch 집기: 정강이가 hip 현을 따라 수평으로 마주 보고, pitch 지렛대 44 mm. yaw ±0.94 고정",
+          "grasp_location": "몸 가장자리 아래(r 5.9–6.0 cm), z −3..−5.8 cm",
+          "object_width_range_m": "0.016–0.030만 가능. knee 한계(φ≤1.69) 때문에 정강이를 수평으로 만들려면 θ≥1.45가 필요하다",
+          "squeeze_force_N": "w=2.7 cm: 2.2 / 5.6 / 11.7 N",
+          "max_mass_friction_kg": "단순: @0.25 0.34/0.57/0.92. 보수적 값: @0.1 0.05/0.08/0.11, @0.25 0.14/0.20/0.28, @0.52 0.29/0.43/0.59",
+          "notes": "폭 3 cm보다 큰 물체는 이 방식으로 잡을 수 없다"
+        },
+        {
+          "pair": "1&3 (비인접 144°)",
+          "mechanism": "배 밑 옆면 집기(B_side): yaw 38 mm + pitch 19 mm. q1=(0.80,2.00,0.80), 다리3은 (−0.80,2.00,0.80)",
+          "grasp_location": "배 밑, 중심에서 1.5 cm. 물체 중심이 base 아래 4.4 cm이고 윗면이 배(−1.8 cm)에 닿음. 2·4·5로 서면 최대 4.7 cm 들 수 있음",
+          "object_width_range_m": "배 밑 0.032–0.103 (어디든 0.028–0.195)",
+          "squeeze_force_N": "w=5.3 cm: 2.6 / 6.6 / 13.7 N",
+          "max_mass_friction_kg": "단순: @0.1 0.16/0.27/0.42, @0.25 0.40/0.67/1.08, @0.52 0.84/1.40/2.23. 보수적 값: @0.1 0.08/0.10/0.12, @0.25 0.20/0.29/0.35, @0.52 0.42/0.61/0.74",
+          "notes": "추천 쌍이다. 무게가 손가락 끝에 매달려 pitch 지렛대가 90 mm나 되는 것이 주된 부담이다. 0.1 kg이면 pitch_1 0.10, 0.3 kg이면 0.26 N·m (s3)"
+        },
+        {
+          "pair": "1&3 (비인접)",
+          "mechanism": "배 밑 발바닥 맞대기 pitch 집기(B_sole): pitch 지렛대 41 mm, knee는 약 0. q1=(−0.28,1.85,1.31)",
+          "grasp_location": "배 밑 r 2.1 cm, 물체 중심이 base 아래 4.1 cm. 최대 5.3 cm 들 수 있음",
+          "object_width_range_m": "0.032–0.057. 구 기준으로 7 cm 이상은 배에 걸린다. 위쪽을 잡는 상자형이면 더 큰 것도 가능(구 판정이 보수적)",
+          "squeeze_force_N": "w=4.7 cm: 2.4 / 6.1 / 12.7 N",
+          "max_mass_friction_kg": "단순: @0.1 0.15/0.24/0.39, @0.25 0.37/0.62/0.99, @0.52 0.78/1.29/2.06. 보수적 값: @0.1 0.05/0.07/0.10, @0.25 0.14/0.20/0.26, @0.52 0.29/0.42/0.55",
+          "notes": "0.3 kg이면 pitch_1이 0.38 N·m로 연속 사용에는 무리다"
+        },
+        {
+          "pair": "1&3 (1&2도 가능)",
+          "mechanism": "뚜껑 위에 얹고 옆에서 잡기(C_lid): 몸통이 손바닥 역할을 해 무게를 뚜껑이 진다. q1=(0.62,−1.84,−0.76)",
+          "grasp_location": "뚜껑 중앙 위. 물체 바닥이 뚜껑보다 8 mm 위인 자세로, 내려놓으면 닿는다",
+          "object_width_range_m": "1&3: 0.039–0.101, 1&2: 0.022–0.041 / 0.058–0.097",
+          "squeeze_force_N": "2.8 / 7.0 / 14.5 N (마찰로 들 필요가 없으면 거의 안 써도 됨)",
+          "max_mass_friction_kg": "마찰이 필요 없다(뚜껑이 받침). 잡는 다리 토크는 다리 무게분 0.012 N·m뿐",
+          "notes": "마찰 없이 나를 수 있는 유일한 방식이다. 다만 땅에서 뚜껑 위로 옮기는 동작이 충돌 없이 가능한지는 검증하지 않았다"
+        },
+        {
+          "pair": "1&2 / 1&3",
+          "mechanism": "받쳐 들기(cradle): 위로 기운 두 발바닥 위에 구를 올려 마찰 없이 지지",
+          "grasp_location": "땅에서 집어 들 수 있는 위치(물체 중심이 hip 평면 아래)에서는 2–10 cm 물체에 대해 충돌 없는 자세가 없다. 1&2는 몸 가장자리 아래에서 1–2 cm 구만, 1&3은 0개(배에 걸림)",
+          "object_width_range_m": "몸 위 '바구니' 자세로만 0.045–0.16 m (중심이 base 위 15–17 cm)",
+          "squeeze_force_N": "구에 필요한 수직력 N = mg/(2 sin α), α ≤ 62°",
+          "max_mass_friction_kg": "몸 위 바구니 자세일 때만 0.1/0.25/0.52 N·m에서 2.4/5.6/11.5 kg (1&2). 지면 픽업에는 쓸 수 없다",
+          "notes": "s2_grasp.py, s2b_cradle_below.py. 결론: 지면에서는 마찰 집기만 가능하고, 마찰 없이 나르려면 뚜껑 위에 올려야 한다"
+        }
+      ],
+      "tripod_stance": [
+        {
+          "config": "A_front: 1&2 앞쪽 집기(물체 중심 4.9 cm 앞, 72°), 3·4·5로 서기 [지지 다리 정적 토크 ≤0.12 제한]",
+          "object_mass_kg": 0,
+          "stability_margin_m": 0.0258,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_5 0.120 N·m",
+          "notes": "잡는 다리 최대 0.006. h 0.112, 물체 바닥 1.0 cm. 토크 제한 없이 여유 최대화하면 2.7 cm @ pitch_5 0.127"
+        },
+        {
+          "config": "A_front (≤0.12 제한)",
+          "object_mass_kg": 0.05,
+          "stability_margin_m": 0.0217,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_3 0.120",
+          "notes": "잡는 다리 0.011. 제한 없으면 2.4 cm @0.137"
+        },
+        {
+          "config": "A_front (≤0.12 제한)",
+          "object_mass_kg": 0.1,
+          "stability_margin_m": 0.0178,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_3 0.120",
+          "notes": "잡는 다리 yaw_1 0.022. 제한 없으면 2.3 cm @0.147"
+        },
+        {
+          "config": "A_front (≤0.12 제한)",
+          "object_mass_kg": 0.2,
+          "stability_margin_m": 0.0115,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_5 0.120",
+          "notes": "잡는 다리 0.044. 제한 없으면 1.9 cm @0.165"
+        },
+        {
+          "config": "A_front (≤0.12 제한)",
+          "object_mass_kg": 0.3,
+          "stability_margin_m": 0.0064,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_3 0.120",
+          "notes": "잡는 다리 0.066. 제한 없으면 1.7 cm @0.185 (pitch_5)"
+        },
+        {
+          "config": "A_under: 1&2 배 밑 yaw 집기, 3·4·5로 서기 (≤0.12 제한)",
+          "object_mass_kg": 0,
+          "stability_margin_m": 0.0346,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_3 0.120",
+          "notes": "h 0.102, 물체 바닥 1.3 cm. 제한 없으면 5.2 cm @ pitch_5 0.200"
+        },
+        {
+          "config": "A_under (≤0.12 제한)",
+          "object_mass_kg": 0.05,
+          "stability_margin_m": 0.0318,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_5 0.120",
+          "notes": "잡는 다리 yaw_1 0.050. 제한 없으면 5.2 cm @0.212"
+        },
+        {
+          "config": "A_under (≤0.12 제한)",
+          "object_mass_kg": 0.1,
+          "stability_margin_m": 0.0295,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_3 0.120",
+          "notes": "잡는 다리 yaw_1 0.101. 제한 없으면 5.2 cm @0.224"
+        },
+        {
+          "config": "A_under (≤0.12 제한)",
+          "object_mass_kg": 0.2,
+          "stability_margin_m": 0.0256,
+          "max_joint_torque_Nm": 0.202,
+          "worst_joint": "yaw_1 0.202 (잡는 다리)",
+          "notes": "지지 다리 0.120. 제한 없으면 5.2 cm @0.248"
+        },
+        {
+          "config": "A_under (≤0.12 제한)",
+          "object_mass_kg": 0.3,
+          "stability_margin_m": 0.0226,
+          "max_joint_torque_Nm": 0.303,
+          "worst_joint": "yaw_1 0.303 (잡는 다리)",
+          "notes": "지지 다리 0.120. 제한 없으면 5.1 cm @0.273"
+        },
+        {
+          "config": "B_side: 1&3 배 밑 옆면 집기, 2·4·5로 서기 (≤0.12 제한)",
+          "object_mass_kg": 0,
+          "stability_margin_m": 0.0748,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_5 0.120",
+          "notes": "h 0.087, 물체 바닥 1.7 cm. 발 위치는 거의 정삼각형. 제한 없으면 9.0 cm @0.210. MuJoCo로 자세만 유지시키면 정착 토크 최대 0.055 (s6)"
+        },
+        {
+          "config": "B_side (≤0.12 제한)",
+          "object_mass_kg": 0.05,
+          "stability_margin_m": 0.0736,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_4 0.120",
+          "notes": "잡는 다리 pitch_1 0.056. 제한 없으면 9.1 cm @0.223"
+        },
+        {
+          "config": "B_side (≤0.12 제한)",
+          "object_mass_kg": 0.1,
+          "stability_margin_m": 0.0725,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_5 0.120",
+          "notes": "잡는 다리 0.097. 제한 없으면 9.1 cm @0.236. MuJoCo 자세 유지 시 최대 0.058 (s6)"
+        },
+        {
+          "config": "B_side (≤0.12 제한)",
+          "object_mass_kg": 0.2,
+          "stability_margin_m": 0.0705,
+          "max_joint_torque_Nm": 0.18,
+          "worst_joint": "pitch_1 0.180 (잡는 다리)",
+          "notes": "지지 다리 0.120. 제한 없으면 9.1 cm @0.263"
+        },
+        {
+          "config": "B_side (≤0.12 제한)",
+          "object_mass_kg": 0.3,
+          "stability_margin_m": 0.0689,
+          "max_joint_torque_Nm": 0.262,
+          "worst_joint": "pitch_1 0.262 (잡는 다리)",
+          "notes": "지지 다리 0.120. 제한 없으면 9.1 cm @0.289"
+        },
+        {
+          "config": "B_sole: 1&3 배 밑 발바닥 맞대기, 2·4·5로 서기 (≤0.12 제한)",
+          "object_mass_kg": 0,
+          "stability_margin_m": 0.0756,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_4 0.120",
+          "notes": "h 0.074, 물체 바닥 1.0 cm. 제한 없으면 9.7 cm @0.245"
+        },
+        {
+          "config": "B_sole (≤0.12 제한)",
+          "object_mass_kg": 0.05,
+          "stability_margin_m": 0.0739,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_5 0.120",
+          "notes": "잡는 다리 0.073. 제한 없으면 9.7 cm @0.259"
+        },
+        {
+          "config": "B_sole (≤0.12 제한)",
+          "object_mass_kg": 0.1,
+          "stability_margin_m": 0.0724,
+          "max_joint_torque_Nm": 0.134,
+          "worst_joint": "pitch_1 0.134 (잡는 다리)",
+          "notes": "지지 다리 0.120. 제한 없으면 9.7 cm @0.273"
+        },
+        {
+          "config": "B_sole (≤0.12 제한)",
+          "object_mass_kg": 0.2,
+          "stability_margin_m": 0.0697,
+          "max_joint_torque_Nm": 0.256,
+          "worst_joint": "pitch_1 0.256 (잡는 다리)",
+          "notes": "지지 다리 0.120. 제한 없으면 9.7 cm @0.302"
+        },
+        {
+          "config": "B_sole (≤0.12 제한)",
+          "object_mass_kg": 0.3,
+          "stability_margin_m": 0.0676,
+          "max_joint_torque_Nm": 0.378,
+          "worst_joint": "pitch_1 0.378 (잡는 다리)",
+          "notes": "지지 다리 0.120. 제한 없으면 9.7 cm @0.331"
+        },
+        {
+          "config": "C_lid: 1&3로 뚜껑 위 물체 잡기(무게는 뚜껑), 2·4·5로 서기 (≤0.12 제한)",
+          "object_mass_kg": 0,
+          "stability_margin_m": 0.0749,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_4 0.120",
+          "notes": "잡는 다리 0.012. h 0.078. 제한 없으면 h 0.030까지 내려 10.8 cm @0.302"
+        },
+        {
+          "config": "C_lid (≤0.12 제한)",
+          "object_mass_kg": 0.05,
+          "stability_margin_m": 0.0735,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_5 0.120",
+          "notes": "제한 없으면 10.8 cm @0.321"
+        },
+        {
+          "config": "C_lid (≤0.12 제한)",
+          "object_mass_kg": 0.1,
+          "stability_margin_m": 0.0723,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_2 0.120",
+          "notes": "제한 없으면 10.8 cm @0.339"
+        },
+        {
+          "config": "C_lid (≤0.12 제한)",
+          "object_mass_kg": 0.2,
+          "stability_margin_m": 0.0702,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_2 0.120",
+          "notes": "제한 없으면 10.8 cm @0.376"
+        },
+        {
+          "config": "C_lid (≤0.12 제한)",
+          "object_mass_kg": 0.3,
+          "stability_margin_m": 0.0682,
+          "max_joint_torque_Nm": 0.12,
+          "worst_joint": "pitch_4 0.120",
+          "notes": "잡는 다리 0.012. 제한 없으면 10.8 cm @0.413"
+        }
+      ],
+      "swing_phase": "스크립트: s4_swing.py (출력 s4_swing_<grasp>.out), s4b_sensitivity.py, s4c_inchworm.py, s6_sim_check.py, s6b_case.py.\n\n1) 삼각대 자세 그대로 한 다리를 들 때(몸통은 고정)\n- 남는 두 발을 잇는 선과 COM 사이 거리:\n  - B_side, B_sole, C_lid: 세 단계 모두 6.8–7.3 cm(삼각대 여유와 같음). 넘어지려는 모멘트 0.71–0.81 N·m.\n  - A_front: 다리 3이나 5를 들면 7.7–8.6 cm, 다리 4를 들면 0.6–1.8 cm.\n  - A_under: 다리 3·5를 들면 5.5 cm, 다리 4를 들면 2.3–2.9 cm.\n- 두 발 지지면의 폭: 발바닥이 평평하게 닿아도 X패드 범위 ±2.3–3.1 cm, 26 mm 원판만 치면 ±1.3 cm이다. 정적으로 버티려면 이 거리가 거의 0이어야 하는데 그렇지 않으므로 정적으로는 불가능하다.\n- 넘어지는 시간 추정(선을 축으로 강체가 도는 모델, 발 15 mm 들기): 40–60 ms.\n- MuJoCo 확인(XL330 dcmotor, 정책 없이 pitch 목표만 −0.5 rad): 들린 발이 다시 땅에 닿기까지 40–175 ms, 그때 몸 기울기 3–10°.\n  - B_side 0.1 kg에서 다리 5를 들면 2–3° 기운 뒤 잡는 손가락 끝(땅에서 3 mm)이 바닥에 닿아 받침이 되었다(s6b_case.py).\n- 두 발 위에서 균형을 잡는다고 가정한 정적 토크(COM이 선 위에 있다고 놓고 수직력만으로 계산):\n  - 토크 제한 삼각대에서 출발하면 0.15–0.20 N·m (pitch_4/5, 발 하나당 수직력 4.8–6.3 N).\n  - 넓게 벌린 최대 여유 자세에서 출발하면 0.36–0.46 N·m.\n  - A_under는 knee_4가 0.29–0.36 N·m.\n  - 학습 정책이면 이보다 약 3배 높을 것으로 본다(추정).\n\n2) 몸을 옮겨 COM을 매 단계 지지선 위로 보내는 준정적 '제자리 걸음' 최적화\n- 조건: 발 3개는 고정, 단계마다 몸통 x·y·높이·yaw와 관절을 다시 정하고, 들린 발은 15 mm 이상 띄운다.\n- 결과(SLSQP, 시작점 8–16개라 '찾은 최선'이고 증명은 아님):\n\n| 조건 | COM–지지선 거리(가장 나쁜 단계) | 비고 |\n|---|---|---|\n| 발바닥 평평 | 3.8–5.3 cm (5개 잡기 모두) | X패드 지지면 여유가 모든 경우 적어도 한 단계에서 −0.4..−2.9 cm |\n| 정강이 기울임(점 접촉) | 1.5–4.3 cm | 두 발 토크 0.36–0.63 N·m |\n| 삼각대 여유 조건 제거 | 개선 없음 | 평평 4.2–5.0 cm, 점 접촉 1.5–2.6 cm (s4b) |\n\n- 이유: 정강이를 수직으로 둘 때 발이 yaw 축에서 갈 수 있는 반경 폭이 약 4.4 cm뿐이라 몸을 지지선까지 옮기지 못한다.\n- 결론: 정적으로 안정한 3다리 들어올림 보행은 찾지 못했다.\n\n3) 서보 속도와 비교\n- 3 cm 내딛기 + 15 mm 들기에 관절 이동량이 0.33 rad + 0.61 rad이다. 무부하 10.8 rad/s로도 87 ms 이상, 부하 상태(절반 속도)로 보면 약 175 ms가 걸리고, 여기에 지연 10–30 ms가 더해진다.\n- 넘어지는 시간이 40–60 ms(시뮬 40–175 ms)이므로 동적 'tip-and-catch' 보행은 서보 속도 한계에 걸린다. B 잡기의 다리 4·5 단계(시뮬 145–175 ms)만 시간이 겨우 맞는다.\n\n4) 세 번째 받침을 쓰는 방법(삼각대 자세 기준 정적 여유)\n- 배가 땅에 닿을 때(배 밑에 물체가 없는 A_front, C_lid): 원판 r 6.7 cm + 두 발로 여유 5.4–6.6 cm. 대신 몸을 h 0.018까지 5–7 cm 내렸다 올려야 한다.\n- 배 밑 물체를 땅에 내려놓을 때(B, A_under):\n  - B_side는 물체를 1.7 cm만 내리면 된다. 물체 윗면이 배에 닿아 있어 몸 무게가 물체로 바로 전해진다.\n  - 물체가 구(점 접촉)면 여유는 약 0이다.\n  - 상자형 0.9w 정사각 바닥이면 B_side 0.6/2.4/2.9 cm, B_sole 3.6/1.0/1.5 cm, A_under 2.3–2.4 cm.\n- 손가락 끝(+물체)을 땅에 댄 채 걸을 때(몸을 다시 옮기지 않고 계산):\n  - B_side: 다리 4·5를 들 때 2.9–4.6 cm. 다리 2를 들 때는 −1.6 cm, 물체 바닥을 넣으면 +0.6..0.9 cm.\n  - A_front: 다리 3·5를 들 때 3.2–3.6 cm, 다리 4를 들 때 −0.4..−1.8 cm. 몸을 약 2 cm 옮기면 해결될 것으로 보는데, 이는 추정이다.\n- 발을 끌기(shuffle): 세 발이 항상 닿아 있으므로 정적으로 안정하다(여유 d ≥ 4 cm). 끌리는 발이 받는 하중 N3 = W·d/L ≈ 1.8 N(d 4 cm, L 22 cm)에서 3.3 N(몸을 안 옮길 때). 넘어야 할 마찰은 μ 0.8 패드에서 1.5–2.6 N, μ 0.5에서 0.9–1.6 N (추정).",
+      "alternatives": [
+        {
+          "name": "(a) 사용자 안: 2다리로 잡고 3다리로 발을 들어 걷기",
+          "verdict": "서 있기는 충분히 된다. 발을 드는 정적 보행은 불가능하다. 동적으로 하려면 서보 속도 한계에 걸린다.",
+          "numbers": "삼각대 여유: 1&3 잡기(2·4·5로 서기) 6.8–7.5 cm, 1&2 앞쪽 잡기 0.6–2.6 cm (지지 다리 정적 토크 ≤0.12 N·m). 한 다리를 들면 COM이 두 발 선에서 5.5–8.6 cm 떨어지고, 몸을 최대한 옮겨도 3.8 cm 이상(발바닥 평평) 남는다. 발 지지면 폭은 ±2.3–3.1 cm. 40–60 ms(시뮬 40–175 ms) 안에 3–10° 기울며 들린 발 쪽으로 넘어진다. 내딛기에 87–175 ms 이상 필요."
+        },
+        {
+          "name": "(a-1) 3다리 동적 tip-and-catch 보행 (RL 정책, 프로그램된 궤적 없이)",
+          "verdict": "불확실하다. B 잡기의 일부 단계에서만 시간이 맞아 학습으로 시도해 볼 수는 있지만 위험이 크다.",
+          "numbers": "넘어지는 시간 40–60 ms(모델), 시뮬 40–175 ms. 한 걸음 1–3 cm. 두 발 지지 정적 토크 0.15–0.20 N·m이고 정책이면 약 3배로 0.25 경고선을 넘을 가능성이 크다(추정)."
+        },
+        {
+          "name": "(a-2) 3다리 shuffle (발을 들지 않고 끌기)",
+          "verdict": "정적으로 안정하다. 대신 마찰 부담과 sim2real 차이(바닥 마찰)가 문제다.",
+          "numbers": "끌리는 발 하중 1.8–3.3 N, 넘을 마찰 0.9–2.6 N (μ 0.5–0.8). 다리 지렛대 0.08 m로 0.07–0.2 N·m가 더 든다(추정)."
+        },
+        {
+          "name": "(b) 2다리로 잡은 물체를 바닥에 끌거나 밀기",
+          "verdict": "물체에 하중을 싣지 않으면 3다리 문제가 그대로 남는다. 물체를 하중 받는 썰매로 쓰면 (d1)/(d2)와 같아진다.",
+          "numbers": "하중 없는 물체 밀기 0.15–1.47 N (m 0.05–0.3 kg, μ_obj 0.3–0.5). 썰매로 몸무게의 30–50 %를 실으면 끌림 0.8–2.2 N, 세 발이 나눠 밀면 발당 0.27–0.74 N (s5_alternatives.py)."
+        },
+        {
+          "name": "(c) 2족 모드로 서서 남는 다리로 들기 (3·4로 서고 5&2로 원판 앞 6 cm, 높이 0.21 m에서 잡기)",
+          "verdict": "정적 토크는 작다. 하지만 COM이 높고(0.21 m) 앞뒤 지지 폭이 발 크기뿐이며, 2다리를 쓴 채로 일어서는 동작(새 posture 정책)이 필요해 가장 복잡하고 위험하다.",
+          "numbers": "COM 높이 0.209–0.210 m. 앞뒤 COM 치우침 0.5/1.0/1.9 cm (m 0/0.1/0.3). 몸을 기울이지 않으면 발 X패드 지지면 여유 1.5/1.0/0.1 cm. 지지 다리 정적 토크 약 0(곧은 다리). 잡는 다리 yaw 0.02/0.056/0.19 N·m. 넘어짐 시간 규모 √(h/g) ≈ 0.15 s."
+        },
+        {
+          "name": "(d1) rest-step: 물체나 배를 세 번째 받침으로 앉았다가 딛기 (지지 다리 3개)",
+          "verdict": "모든 순간 정적으로 안정하다. 느리지만 현 하드웨어로 가장 현실적이다. 그중 B(1&3 배 밑) 잡기가 가장 좋다.",
+          "numbers": "반복 주기: 삼각대(여유 6.8–7.5 cm)로 몸을 앞으로 → 물체를 1.7 cm 내려놓기(B_side) → 다리를 하나씩 옮기기(물체 바닥 0.9w 기준 여유 0.6–3.6 cm, 구형 물체면 손가락 끝까지 받침) → 다시 들기. 배로 앉으면 여유 5.4–6.6 cm지만 5–7 cm를 오르내려야 하고, 몸을 낮게 벌린 삼각대는 0.30–0.41 N·m가 든다."
+        },
+        {
+          "name": "(d2) 3+2 crawl: 손가락 끝(+물체)을 땅에 댄 채로 다리 하나씩 옮기기 (접점 4–5개)",
+          "verdict": "정적으로 안정할 수 있다. 가장 나쁜 단계는 몸을 약 2 cm 옮겨야 한다(추정). 손가락이 끌리므로 마찰 부담이 있다.",
+          "numbers": "몸을 다시 옮기지 않은 여유: B_side 다리 4·5 2.9–4.6 cm, 다리 2 −1.6 cm(물체 포함 +0.6..0.9). A_front 다리 3·5 3.2–3.6 cm, 다리 4 −0.4..−1.8 cm (s4c_inchworm.py)."
+        },
+        {
+          "name": "(d3) 1다리로만 고정하고 4다리로 정적 crawl",
+          "verdict": "한 다리만으로 고정할 수 있다면 가장 튼튼하다. 그러나 다리 하나 + 몸통으로 끼우는 방법은 찾지 못했다. 발바닥으로 몸 옆면에 밀어붙이는 자세는 격자 탐색에서 0개. 따라서 뚜껑 위에 컵이나 턱 같은 하드웨어를 더해야 한다(가정).",
+          "numbers": "다리 2·3·4·5 제자리 걸음에서 네 단계 모두 COM 여유 6.4 cm (m 0/0.1/0.3). 정적 토크 0.19–0.26 N·m (토크 제한 없이 계산, s5_alternatives.py)."
+        },
+        {
+          "name": "뚜껑 위에 얹어 나르기 (몸통이 손바닥)",
+          "verdict": "마찰이 필요 없어 잡는 다리 토크가 0.012 N·m뿐이다. 다만 다리를 2개 쓰므로 보행 문제는 (a)와 같고, 땅에서 뚜껑으로 옮기는 동작은 검증하지 않았다.",
+          "numbers": "1&3은 w 3.9–10.1 cm. 삼각대 여유 6.8–7.5 cm. 한 다리를 들면 COM이 6.8–7.2 cm 떨어지고 시뮬에서 50–65 ms 안에 넘어진다."
+        }
+      ],
+      "conclusion": "결론: 두 다리로 잡고 나머지 세 다리로 '서 있는' 것은 충분히 됩니다. 하지만 세 다리로 발을 들어 '걷는' 것은 정적으로 불가능하고, 동적으로 하려 해도 서보 속도 한계에 걸립니다.\n\n1) 쌍은 1&3(144° 떨어진 쌍)을 쓰고 물체는 배 밑에서 잡는 것이 맞습니다.\n- 1&2로 잡으면 남는 3·4·5 삼각형이 몸 중심을 품지 못합니다(4.7 cm 밖). 앞쪽에서 잡으면 여유가 0.6–2.6 cm로 줄어듭니다.\n- 1&3이 배 밑에서 잡고 2·4·5로 서면 여유 6.8–7.5 cm, 지지 다리 정적 토크 0.12 N·m 이하로 설 수 있습니다. 물체는 최대 4.7–5.3 cm까지 들립니다.\n\n2) 잡는 힘은 마찰에 기대야 합니다.\n- 배 밑에서 잡을 때 조이는 힘은 0.1/0.25/0.52 N·m에서 2.4–2.6 / 6.1–6.6 / 12.7–13.7 N입니다.\n- 무게와 2배 조임까지 넣은 보수적 들 수 있는 질량(μ 0.3–0.8)은 0.1 N·m(연속 사용 수준)에서 0.05–0.12 kg, 0.25 N·m에서 0.14–0.35 kg입니다.\n- 마찰 없이 아래에서 받쳐 드는 방식은 땅에서 집을 수 있는 위치에서는 불가능합니다. 마찰 없이 나르는 방법은 뚜껑 위에 얹는 것뿐입니다.\n\n3) 한 다리를 들면 남는 두 발의 선에서 COM이 5.5–9 cm 떨어집니다.\n- 발 지지면 폭은 ±2.3–3.1 cm인데, 몸을 최대한 옮겨도 3.8 cm 이상 남습니다(발바닥 평평 기준).\n- 40–175 ms 안에 3–10° 기울며 들린 발 쪽으로 넘어집니다. 한 걸음 내딛는 데는 87–175 ms가 필요합니다.\n\n4) 그래서 시나리오를 실현하려면 다음 중 하나가 필요합니다.\n- (권장) 1&3이 배 밑에서 잡고, 물체(또는 손가락 끝)를 세 번째 받침으로 쓰는 rest-step 또는 3+2 crawl. 물체만 1.7 cm 내려놓으면 되므로 모든 순간 정적으로 안정합니다. 지지 다리 3개용 정책 하나로 학습할 수 있습니다.\n- 발을 끄는 shuffle 보행. 마찰 0.9–2.6 N을 넘어야 합니다.\n- 하드웨어 보조(뚜껑 위 컵이나 턱)로 한 다리만으로 고정하고 4다리로 정적 crawl. 여유 6.4 cm.\n- 2족 모드로 나르기와 3다리 동적 보행은 위험도가 가장 높습니다.\n\n가정과 한계:\n- 접촉력은 수직력만 풀었습니다. 그래서 정적 토크는 하한이고, 학습 정책은 약 3배를 쓸 것으로 봅니다(기존 0.18 대 0.055).\n- 물체는 지름 w인 구로, 무게는 두 손가락 접점에 나눠 걸린다고 놓았습니다. μ는 가정값입니다.\n- 발은 충돌 패드 구 5개 모델을 썼고, 몸통은 수평으로 두었습니다.\n- 관절 격자는 0.03 rad 간격입니다. 최적화는 SLSQP 다중 시작이라 '찾은 최선'이며 전역 증명이 아닙니다.\n- 시뮬 확인은 정책 없이 목표 자세만 유지한 것입니다. 손가락에서 뚜껑으로 물체를 옮기는 동작과 땅에서 집는 순서 전체는 검증하지 않았습니다.",
+      "scripts": [
+        "<scratch>/carry/statics/common.py",
+        "<scratch>/carry/statics/legkin.py",
+        "<scratch>/carry/statics/s1_geometry.py",
+        "<scratch>/carry/statics/s1b_sim_hold.py",
+        "<scratch>/carry/statics/s2_grasp.py",
+        "<scratch>/carry/statics/s2b_cradle_below.py",
+        "<scratch>/carry/statics/s3_tripod.py",
+        "<scratch>/carry/statics/s3_check.py",
+        "<scratch>/carry/statics/s3b_maxlift.py",
+        "<scratch>/carry/statics/s4_swing.py",
+        "<scratch>/carry/statics/s4b_sensitivity.py",
+        "<scratch>/carry/statics/s4c_inchworm.py",
+        "<scratch>/carry/statics/s5_alternatives.py",
+        "<scratch>/carry/statics/s6_sim_check.py",
+        "<scratch>/carry/statics/s6b_case.py",
+        "출력: 같은 폴더의 *.out / *.json (s1_geometry.out, s1b_sim_hold.out, s2_grasp.out/.json, s2b_cradle_below.out, s3_tripod.out/.json, s3b_maxlift.out, s4_swing_<grasp>.out/.json, s4b_<grasp>.out, s4c_inchworm.out, s5_alternatives.out/.json, s6_sim_check.out/.json, tripod_entries.json). 실행: env -u PYTHONPATH ~/miniconda3/envs/mjlab/bin/python <script> (작업 폴더 = statics/)"
+      ]
+    },
+    "verify": {
+      "checks": [
+        {
+          "claim": "(1) Best tripod stance, B_side (legs 1&3 grasp, stand on 2,4,5), stance-joint static torque capped at 0.12 N.m: worst stance joint 0.120 N.m, margin 7.48 cm at m=0 and 7.25 cm at m=0.1. With no cap: 9.0 cm at 0.210 (m=0) and 9.1 cm at 0.236 (m=0.1).",
+          "their_value": "m=0: 0.120 N.m, 7.48 cm; m=0.1: 0.120 N.m, 7.25 cm; no cap: 9.0 cm @0.210, 9.1 cm @0.236",
+          "my_value": "My own SLSQP search (verify/v3_tripod.py, 32 starts, same 0.12 cap, vertical-force model, contact = centroid of the lowest pad pair, 3 mm clearance): m=0 7.47 cm @0.120 (pitch_2), m=0.1 7.24 cm @0.120; no cap 9.05 cm @0.210 and 9.07 cm @0.236. I also loaded their stored joint angles into my own code (verify/v4_check_stance.py): 0.120 N.m, 7.48 / 7.25 cm, base residual about 1e-15.",
+          "verdict": "AGREE",
+          "reason": "Reproduced to within 0.1 mm of margin and 0.001 N.m. The 0.120 is the cap they imposed, not a physical minimum (see the lower-bound check). One convention matters: the two lateral pads of a foot always touch together when the base is level, so the contact point must be the pair centroid. When I took a single pad, the support point moved 2 cm sideways, the margin changed by 1-2 mm and the torque went to 0.129."
+        },
+        {
+          "claim": "MuJoCo hold of the 0.12-capped B_side stance (no policy) settles at a maximum of 0.055 N.m (m=0) and 0.058 N.m (m=0.1).",
+          "their_value": "0.055 / 0.058 N.m",
+          "my_value": "My 3 s settle with XL330 dcmotor, ctrl = their posture, object as a point mass fixed to the base at the grasp centre (v4_check_stance.py): mean over the last 1 s, pitch_2 0.058 (m=0) and 0.062 (m=0.1). Friction LP minimum of the maximum stance torque at the same posture (mu 0.8): 0.046 / 0.054. Tilt 0.05-0.09 deg, drift 1 mm, only stance shins touch the ground.",
+          "verdict": "AGREE",
+          "reason": "Within 5-7%. The settled values sit close to the friction-feasible static minimum."
+        },
+        {
+          "claim": "Assumption stated in their limits: solving vertical contact forces only makes the static torques a LOWER BOUND, and a learned policy uses about 3x that (0.18 vs 0.055).",
+          "their_value": "vertical-only = lower bound",
+          "my_value": "Vertical-only is just one of the feasible force distributions, not a bound. Friction LP minimum (verify/vstat.py lp_minmax): B_side tripod 0.046 (m=0) / 0.054 (m=0.1) vs 0.120 vertical-only. 5-leg WALK 0.025 vs 0.054 (v7_walk_baseline.py). My MuJoCo settle gives WALK pitch 0.027 / knee 0.021 (they had 0.030 / 0.021) and tripod 0.058-0.062. Both sit near the LP minimum, well below the vertical-only value.",
+          "verdict": "DISAGREE",
+          "reason": "With friction, internal horizontal forces between the feet lower the joint torques, and the simulation settles near that lower minimum, so vertical-only overestimates the static minimum by 2.2-2.6x. Their own WALK number (0.055 vertical-only vs 0.030 sim) already shows it is not a lower bound. Their x3 policy factor is anchored to the vertical-only value. Applied the same way to the tripod it gives 0.12 x 3 = 0.36 N.m (or 0.058 x 6, the policy-to-sim ratio, = 0.35), above the 0.25 RMS warning. By their own heuristic, then, a learned tripod-stance policy is not clearly safe, which conflicts with 'standing on three legs works fine'."
+        },
+        {
+          "claim": "(2) Squeeze force per N.m for the recommended B_side grasp: w=5.3 cm, levers yaw 38 / pitch 19 mm, giving 2.6 / 6.6 / 13.7 N at 0.1 / 0.25 / 0.52 N.m. Strongest grasp A_front: w=4.6 cm, levers 11 / 20 / 10 mm, giving 4.9 / 12.3 / 25.5 N.",
+          "their_value": "B_side 26.3 N per N.m; A_front 49 N per N.m",
+          "my_value": "Method (v2_grasp.py, v2b_grasp_pads.py): largest sphere between the finger collision geoms from mj_geomDistance; witness points as contacts; lever_j = (axis_j x (p - anchor_j)) . d; F = tau / max lever. B_side: w=5.34 cm, centre 1.50 cm off-axis and 4.41 cm below base, levers 37.9 / 19.4 / 1.8 mm, 26.4 N per N.m, i.e. 2.64 / 6.60 / 13.73 N. A_front (pads only): w=4.60 cm, levers 11.3 / 20.4 / 9.8 mm, 49.1 N per N.m, i.e. 4.91 / 12.27 / 25.53 N. B_sole: 41.0 mm pitch lever, 24.4 N per N.m (2.44 / 6.09 / 12.68). A_under: 51.4 mm yaw lever, 19.4 N per N.m.",
+          "verdict": "AGREE",
+          "reason": "Exact reproduction. Caveat: for A_front and A_under the overall closest finger geoms are the two thighs (2.0 cm gap for A_front at r 12.9 cm, z -6 cm), so the numbers hold only for an object at the feet that clears the thighs. I did not check that the A_front sphere clears the thighs. B_side's yaw joint, which sets the squeeze limit, carries no load from the object's weight because the axis is vertical. The weight goes to pitch, with about an 86 mm lever."
+        },
+        {
+          "claim": "Grasp-leg torque for B_side holding 0.1 kg: pitch_1 0.097 N.m (0.26 N.m at 0.3 kg).",
+          "their_value": "0.097 (m=0.1), 0.262 (m=0.3)",
+          "my_value": "v6_grasp_torque.py (leg gravity + mg/2 at each contact + squeeze N = k*mg/(2mu)): reproduces 0.097 / 0.262 exactly only with mu=0.5, k=2. Weight only plus k=1: 0.078 / 0.205. With mu=0.3, k=2: 0.124 (yaw 0.124) / 0.372.",
+          "verdict": "AGREE",
+          "reason": "The numbers are reproducible but depend on the assumed friction coefficient and safety factor (mu 0.5, factor 2)."
+        },
+        {
+          "claim": "(3) Swing from the torque-capped tripod: COM is 6.8-7.3 cm from the two-foot line, tipping moment 0.71-0.81 N.m. Hypothetical two-leg support torque (COM placed on the line, vertical forces only): 0.15-0.20 N.m (pitch_4/5), 4.8-6.3 N per foot. Starting from the widest-margin stance: 0.36-0.46 N.m.",
+          "their_value": "6.8-7.3 cm, 0.71-0.81 N.m, 0.15-0.20 N.m, 4.8-6.3 N; 0.36-0.46 N.m",
+          "my_value": "v5_swing.py part A, on their B_side postures: COM-line 7.48 / 7.25 / 6.89 cm and moment 0.66 / 0.71 / 0.81 N.m (m = 0 / 0.1 / 0.3). Hypothetical lever-rule torque 0.186-0.199 N.m (pitch_4/5), 4.34-6.26 N per foot (m=0 gives 4.3-4.5 N). From the widest-margin stance: 0.32-0.46 N.m.",
+          "verdict": "AGREE",
+          "reason": "The arithmetic matches for B_side. Small range differences: at m=0, 7.48 cm, 0.66 N.m, 4.4 N per foot and 0.32 N.m fall just outside their stated ranges. Their ranges also cover other grasps."
+        },
+        {
+          "claim": "Using the 0.15-0.20 N.m (x3 for a policy, above 0.25) as the torque requirement of two-leg support during a swing.",
+          "their_value": "0.15-0.20 N.m static, likely above 0.25 under a policy",
+          "my_value": "Same hypothetical with friction (LP, mu 0.8, gravity moved by a pure base couple): 0.073-0.108 N.m. Physically consistent two-leg support (v5c_bipod_mintau.py: base level, COM at least 5 mm inside the pad hull of the two support feet, lifted foot at least 15 mm up, clearances respected) for lifting leg 4 or 5: about 0.000 N.m static, using column legs (pitch 1.57, knee 0.29, h 0.118) with the force passing through the axes.",
+          "verdict": "DISAGREE",
+          "reason": "0.15-0.20 belongs to a state that cannot exist: the tripod posture with the COM moved onto the line. It is not what two-leg support needs. Real balanced two-leg postures exist for lifting legs 4 and 5 with near-zero static torque (stilt legs, like the biped mode). Static torque is not the binding constraint. Geometry is: see the static-gait check."
+        },
+        {
+          "claim": "A statically stable gait that lifts one of the three legs was not found (feet fixed, marching in place; COM-line distance 3.8-5.3 cm with flat soles, 1.5-4.3 cm with point contact).",
+          "their_value": "no static step found",
+          "my_value": "I let the feet be placed anywhere, not fixed (v5_swing.py part B, base level). Lifting leg 2 (support = adjacent pair 4-5): best COM distance outside the pad hull +1.89 cm (m=0) / +1.19 cm (m=0.1); +2.9 / +2.7 cm to the point line. With body roll/pitch free (v5b_tilt.py): at most 10 deg gives +0.79 / +1.60 cm; at most 20 deg gives +0.00 / +0.38 cm. Lifting leg 4 or 5 (pairs 144 deg apart) IS statically possible, with the COM up to 1.9 cm inside the hull.",
+          "verdict": "AGREE",
+          "reason": "The conclusion holds and is stronger than their test: the step that lifts leg 2 has no positive margin even with free foot placement and 20 deg of body tilt. The cause is angular reach: any 3 of the 5 legs include an adjacent 72-deg pair, and the feet cannot get on opposite sides of the COM. Their 'impossible' covers only that step. Steps that lift 4 or 5 are statically fine, so one dynamic or supported step per cycle (resting on the object or belly) would be enough."
+        },
+        {
+          "claim": "(4) The claimed best stance keeps the COM inside the support triangle with the stated margin (B_side capped stance: 7.48 cm at m=0, 7.25 cm at m=0.1; h 0.087, object bottom 1.7 cm, fingertip 3 mm off the ground).",
+          "their_value": "7.48 / 7.25 cm",
+          "my_value": "Their joint angles evaluated in my code: 7.48 / 7.25 cm, all three feet at z within +-0.04 mm, no penetrations, object bottom 1.66 cm. In the 3 s MuJoCo hold the stance stays (tilt 0.05-0.09 deg) and only shins 2/4/5 touch the ground. The base sags 1.9-2.0 mm, though, against 3 mm fingertip clearance, leaving about 1 mm. Their no-cap 9.05 cm stance sags 3.5 mm in the sim, and the grasp legs (shin_1, shin_3) touch the ground, so it is not a true tripod.",
+          "verdict": "AGREE",
+          "reason": "The margin is real and exactly as stated. Fingertip clearance is fragile: about 1 mm left after sag in the sim, and real XL330 compliance or backlash is probably larger (assumption). So the 9 cm stance in particular, and in practice even the 7.5 cm one, may drag the fingers or object."
+        },
+        {
+          "claim": "Secondary: A_front tripod margins 2.58 / 1.78 cm at the 0.12 cap (m=0 / 0.1); no cap 2.7 cm @0.127 and 2.3 cm @0.147.",
+          "their_value": "2.58 / 1.78 cm; 2.7 @0.127; 2.3 @0.147",
+          "my_value": "v3_tripod.py with their 1 cm object-clearance rule: 2.53 / 1.78 cm; no cap 2.71 @0.127 and 2.31 @0.146. With 3 mm object clearance: 2.86 / 1.82 cm; no cap 4.01 @0.175 and 3.61 @0.201.",
+          "verdict": "AGREE",
+          "reason": "This reproduces only under their 1 cm object-clearance assumption. The A_front margin is sensitive to how high the object must be lifted. Either way it stays far below B_side."
+        }
+      ],
+      "extra_findings": "How I checked: own MuJoCo 3.11 code with no reuse of statics/*.py. I read only their stored joint angles in statics/s3_tripod.json, as data. All scripts and outputs are in <scratch>/carry/verify/: vcore.py, vstat.py (vertical-force statics plus friction LP), v1_geometry.py/.out, v2_grasp.py/.out, v2b_grasp_pads.py/.out, v3_tripod.py/.out and v3_tripod_B_side.json / v3_tripod_A_front*.json, v4_check_stance.py/.out, v5_swing.py (v5_swing_partA.out, v5_swing_partB.out, v5_swing.json), v5b_tilt.py/.out, v5c_bipod_mintau.py/.out, v6_grasp_torque.py/.out, v7_walk_baseline.py/.out. Run with: env -u PYTHONPATH ~/miniconda3/envs/mjlab/bin/python <script>, from the verify/ folder.\n\nGeometry matches: total mass 0.9011 kg, leg 0.0965 kg, WALK base height 0.0850 m, WALK foot radius 0.153 m, straight reach 0.227 m. At WALK feet, the analytic 0.309R = 4.7 cm (center outside triangle 3-4-5, inside 2-4-5) is correct.\n\nMain corrections for the parent:\n1. Vertical-only statics is not a lower bound. The friction-feasible minimum and the MuJoCo settle are 2-2.6x lower (tripod 0.046-0.062 vs 0.12; WALK 0.025-0.027 vs 0.054).\n2. Their x3 policy heuristic is applied inconsistently. Applied to the tripod stance it gives about 0.35 N.m, above the 0.25 RMS warning. Either drop the heuristic or say the tripod stance is also borderline under a learned policy.\n3. The 0.15-0.20 N.m 'two-leg support torque' is for an impossible state. Balanced two-leg postures exist for lifting legs 4 and 5 with near-zero static torque (column legs). The real blocker is purely geometric: the adjacent stance pair (4-5 for a 1&3 grasp, which always exists for any 3 of 5 legs) cannot carry the COM. With free foot placement and up to 20 deg body tilt the gap is +0.0 to +0.4 cm, still no positive margin. So exactly one step per cycle (lifting leg 2) needs a third support (object, fingertip or belly) or a dynamic step, while the other two can be static. This refines their rest-step / 3+2 crawl recommendation.\n4. Fingertip clearance in the B_side tripod is about 1 mm after servo sag in the sim. The no-cap 9 cm stance lets the grasp legs touch the ground.\n\nAll other spot checks matched: grasp-leg torques with mu 0.5 and 2x squeeze, A_front squeeze 49 N per N.m, B_sole 24.4 N per N.m.\n\nNot checked: the fall times and step timing (40-175 ms), shuffle friction loads, the lid-carry or cradle options, and whether the A_front sphere clears the thighs."
+    },
+    "prior": {
+      "summary": "I found no published robot, at any scale, that walks on exactly three legs while two limbs hold an object up in the air. The closest work is the EPFL detachable crawling hand (Gao, Yao, Junge, Hughes, Billard; Nature Communications 17:428). It was published 20 Jan 2026, not 2025. It does run the user's full scenario: detach from the arm, crawl to an object, grasp it, crawl back and re-dock. But the way it does it differs from the user's idea in every key respect:\n- It grasps with 2 fingers, then puts the object on its own back and holds it there with 1 finger.\n- It crawls on the remaining 3-4 fingers, and the body is allowed to touch the ground.\n- Payloads were only 10-20 g wooden blocks. The authors say heavier loads (>200 g) were not tested. The 2 kg figure in the press is a 5-finger power grasp while mounted on the arm, not while crawling.\n- Locomotion is an open-loop sinusoidal pattern tuned by a genetic algorithm, not RL.\n- Object and dock positions came from an external RealSense camera plus QR/ArUco markers, and power and data came through a tether.\n- Its servos (XC330-T288, 0.92 N.m) are about 1.8x stronger than unistar's XL330 at 5 V. Hand mass is not reported.\n\nThree-legged walking is the hard part. With three legs, lifting any one leaves only two feet down, so the robot cannot stay statically balanced while stepping. Every three-legged walker I found is dynamic:\n- STriDER (three-legged robot) steps by falling forward onto the swing leg.\n- ETH's Pedipulate RL policy, on the ANYmal D quadruped, carried a 2 kg backpack on one foot using an emergent \"tripod-hopping gait\".\n- The Minitaur quadruped with one leg retracted hops on all three remaining legs together; the motors overheat in such high-energy gaits.\n- RL on the SOLO8 quadruped with failed joints learned \"three-legged jumping\".\n\nA slow, statically balanced gait needs at least 4 walking legs. Whitman et al. (IROS 2017) require at least 3 legs on the ground at all times, and their gait optimiser failed when the two lost legs were on the same side.\n\nThree groups independently solved \"walk while holding\" by putting the object on the back and walking on all legs again: the LAURON V hexapod, Tsvetkov & Ramamoorthy 2022 (a 1.48 kg quadruped with servos about 4.7x stronger than unistar's) and EPFL. Other routes seen: crawl with the body touching the ground (EPFL; PENTABOT II, a 1.06 kg five-armed brittle-star robot that kept moving after losing arms), or put the gripper on a leg that still walks (LocoMan). In all of these the payload was small relative to the robot's torque.\n\nThe ETH \"Fingers as Legs\" hand (arXiv 2609.17172, Sep 2026) is the closest match in platform: 818 g, Raspberry Pi Zero 2 W, IMU only. It used one RL policy per task and no gait clock. It still only pushed a 41 g cube, guided by an overhead camera, and its actor uses angular velocity.\n\nHow well prior art fits the user's constraints:\n- One policy per mode, switched by a state machine or behaviour tree, is the norm.\n- RL without angular velocity in the actor has been shown on a Go2 quadruped walking on its hind legs (arXiv 2507.20382). Pedipulate, Legs as Manipulator and the ETH hand all do use it.\n- Estimating payload from joint history (RMA) fits the \"real sensors plus estimator\" rule.\n\nMy own geometry check: `support_geometry.py` (output in `support_geometry_out.txt`, both in the prior/ folder) uses the MuJoCo model, kinematics only, in WALK_POSE (feet on a 0.153 m circle, legs at 36/108/180/252/324 deg). It answers one question: with three feet down and nothing moving, is the centre of mass inside the support triangle?\n- **Two adjacent legs gripping (1,2):** the centre of mass is 47 mm outside the triangle. Spreading the support legs to the yaw limits (+-1.24) brings it inside: +28 mm with no object, +17 mm at 0.1 kg, +8 mm at 0.2 kg, +0.4 mm at 0.3 kg. Here the object is assumed pinched midway between the two gripping feet.\n- **Two non-adjacent legs gripping (1,3):** about +47 mm inside, up to ~70 mm with yaw spread. But the object then sits almost over leg 2, and I did not check whether leg 2 collides with it.\n\nNone of this covers walking, where the margin disappears during every swing. Payload limits from servo torque are left to the statics analysis; any number I gave would be an estimate.\n\nImplications for unistar:\n- Walking upright on 3 legs with an object held in the air by 2 legs is not supported by any prior art.\n- If attempted with RL, it would most likely become a hopping gait, which works against XL330 torque and heat limits.\n- Options the literature supports:\n  - (a) Grasp, put the object on the body, pin it with one leg, and walk on 4 legs, statically balanced.\n  - (b) Let a fourth contact take load: the body crawling on the ground, a gripping leg touching down, or the object dragged.\n  - (c) Grip with a non-adjacent pair, but only for standing and light objects.\n- Object and dock localisation need an external source (arm camera or motion capture), since unistar has no camera.\n\nNot verified: MELMANTIS, ASTERISK/Takahashi 2000, LAURON V, Shaw & Sartoretti 2022, Deng 2018, Booysen & Reiner 2015 (abstracts or review only); STriDER mass and hardware; Martian Petit (press article only); McGhee & Frank 1968 (secondary sources only); ANYmal D mass; LocoMan venue; payload details in the Go2 hind-leg paper.\n\nNotes: <scratch>/carry/prior/00_summary.md, 01_epfl_detachable_crawling_hand.md, 02_legs_as_manipulators_quadrupeds.md, 03_multilimb_hexapods_star_robots.md, 04_three_legged_locomotion.md, 05_hands_as_legs_and_payload_rl.md, support_geometry.py, support_geometry_out.txt. Downloaded primary texts are in dl_epfl/ and dl_papers/ in the same folder.",
+      "works": [
+        {
+          "title": "A detachable crawling robotic hand",
+          "authors_year_venue": "Gao X., Yao K., Junge K., Hughes J., Billard A. (EPFL/MIT); Nature Communications 17:428, published 20 Jan 2026 (received Apr 2025); DOI 10.1038/s41467-025-67675-8",
+          "url": "https://www.nature.com/articles/s41467-025-67675-8 (full text read via Europe PMC PMC12819392 + Supplementary PDF + peer review file)",
+          "what_shown": "5- and 6-finger hand (160 mm palm, 4 x DYNAMIXEL XC330-T288-T per finger) detaches from a KUKA iiwa (magnets plus a motor-driven bolt), stands and crawls with 5 fingers, grasps a block with 2 designated fingers, puts it on its back and holds it with 1 finger, crawls to the next object, then crawls back 'using the residual three fingers' and re-docks (conical search). The 6-finger version carries 3 objects. Up to 4 objects held at once. All 33 Feix grasps. Real-robot crawling demonstrated with 1-4 locomotion fingers while 2 fingers stay fixed on objects.",
+          "support_legs_while_moving": "5 fingers to the object; 4 fingers between objects (1 pins the load); 3 fingers on the way back. Grasping fingers also serve as passive supports. With few crawl fingers 'the robot relies, at times, on the main body contacting the ground'.",
+          "stability": "Quasi-static design rule: CoM inside the convex hull of stance contacts, 'including a minimum of two fingers'. In practice this is a low crawl with body/palm contact allowed, not an upright statically balanced 3-leg walk.",
+          "payload": "10-20 g wooden blocks while crawling (15 g cubes, 10 g block). 2 kg only as a 5-finger power grasp while arm-mounted. Authors: heavier payloads (>200 g) untested; strength to carry was not part of the framework. Hand mass not reported. Tethered power and data.",
+          "control": "Not RL. Open-loop joint sinusoids (frequency 1 Hz) with offsets, amplitudes and phases tuned by a genetic algorithm in MuJoCo (sim torque limit 1 N.m; gains saturate above 0.5 N.m). Real robot: position/PID replay. Grasps replay human-guided demonstrations. Velocity-field planner for the palm. External RealSense with HSV segmentation and QR/ArUco markers. Whole task is a hard-coded sequence of primitives.",
+          "lesson_for_unistar": "This is the closest prior art, and it did not carry the object in the air between two fingers while walking upright on three. It moved the load onto the body, pinned it with one finger, crawled with body contact allowed, and used tiny payloads, with servos about 1.8x stronger than XL330 at 5 V. Copy its 'grasp, then place on back and pin' strategy and its external-vision docking. Unistar needs an arm-side camera or motion capture because it has none. Its sinusoid gait cannot be reused under the user's no-sinusoid rule.",
+          "verified": true
+        },
+        {
+          "title": "Fingers as Legs: Learning Self-Supported Locomotion and Manipulation with an Anthropomorphic Hand",
+          "authors_year_venue": "Kazemipour A., Zheng H., Katzschmann R. (ETH Zurich Soft Robotics Lab); arXiv 2609.17172, 15 Sep 2026 (IEEE Spectrum coverage Oct 2026)",
+          "url": "https://arxiv.org/abs/2609.17172",
+          "what_shown": "An off-the-shelf WUJI hand (738 g, 20 position-controlled joints, 1.0 A per joint) plus an 80 g backpack with Raspberry Pi Zero 2 W, BNO085 IMU and battery, 818 g total. It runs untethered and crawls on 14 surfaces, steers, recovers from falls (21/25), presses 12 keyboard keys in a row without vision, and pushes a 41 g cube to targets using an overhead camera. Motivation is explicitly 'move toward a control or object, interact with it, and return for retrieval'.",
+          "support_legs_while_moving": "Five fingertips crawl. The policy decides which finger steps; no fixed gait. Episodes end on palm contact.",
+          "stability": "Learned and dynamic. The body is kept off the ground (palm contact terminates the episode).",
+          "payload": "Only the 80 g backpack (training randomised the payload CoM by +-10/15 mm). Interaction is non-prehensile pushing of 41 g; no grasp-and-carry.",
+          "control": "PPO in Isaac Lab, one policy per task (crawl, recovery, keyboard, pushing), 50 Hz ONNX on the Pi. Actor gets 8-step proprioceptive history, projected gravity, angular velocity and previous action; critic is privileged. No gait clock: a 'footprint objective' pulls each fingertip toward its own nominal stance spot. Simulator calibrated to hardware.",
+          "lesson_for_unistar": "Same compute and sensor class and similar mass (0.82 vs 0.90 kg). It shows that clock-free RL locomotion with per-foot stance springs and per-task policies transfers on Pi-Zero hardware, which fits the user's constraints, except that its actor uses angular velocity. Even here, object interaction was pushing with an external camera, not carrying.",
+          "verified": true
+        },
+        {
+          "title": "Pedipulate: Enabling Manipulation Skills using a Quadruped Robot's Leg",
+          "authors_year_venue": "Arm P., Mittal M., Kolvenbach H., Hutter M. (ETH Zurich RSL); ICRA 2024 pp. 5717-5723, DOI 10.1109/ICRA57147.2024.10611307; arXiv 2402.10837",
+          "url": "https://arxiv.org/abs/2402.10837",
+          "what_shown": "A single RL policy tracks a target position for one foot on ANYmal D; the other three legs balance and, for far targets, walk. Teleoperated door and fridge opening, button at 1.25 m, pushing a 2.6 kg box, collecting a ~300 g rock with a foot gripper, and carrying a 2.0 kg backpack hung on the foot to a box.",
+          "support_legs_while_moving": "3 (one foot in the air). 'For far-range targets, a tripod gait emerges'; the backpack carry used a 'tripod-hopping gait'.",
+          "stability": "Dynamic: a hopping tripod gait emerged. Robust to 132 N base pushes and slippery ground.",
+          "payload": "2.0 kg on the foot while moving on three legs. Robot mass is not in the paper (~50 kg vendor figure, not verified here).",
+          "control": "PPO in Isaac Gym, 50 Hz policy plus 400 Hz PID, actuator network, command curriculum growing the target box to 2.2 x 3.0 x 1.3 m. Randomised pushes, foot forces up to 12 N, rough terrain. Actor and critic both see base linear and angular velocity. SLAM control frame.",
+          "lesson_for_unistar": "The only verified RL policy that locomotes on exactly three legs while carrying with the fourth limb, and what RL found was hopping. A three-leg unistar policy would likely do the same unless flight and impacts are penalised or forbidden. Hopping impacts are a poor match for XL330 torque and heat limits, and ANYmal has far more torque headroom.",
+          "verified": true
+        },
+        {
+          "title": "Legs as Manipulator: Pushing Quadrupedal Agility Beyond Locomotion",
+          "authors_year_venue": "Cheng X., Kumar A., Pathak D. (CMU/UC Berkeley); ICRA 2023 pp. 5106-5112; arXiv 2303.11330",
+          "url": "https://arxiv.org/abs/2303.11330",
+          "what_shown": "Unitree Go1 (~12 kg) climbs a wall and presses buttons (one at 0.95 m) with a front leg, opens doors. Skills chained by a behaviour tree learned from one demonstration.",
+          "support_legs_while_moving": "Manipulation happens only while stationary, on 3 legs or leaning on a wall. Locomotion uses all 4 legs. No walking while manipulating.",
+          "stability": "Static 3-leg stance during manipulation.",
+          "payload": "None.",
+          "control": "Two separate RL policies (locomotion; manipulation that tracks a half-sine foot trajectory command), 50 Hz joint targets. Environment parameters estimated from proprioceptive history. Observations include base angular velocity, base velocity and foot-contact flags. Two RealSense cameras plus AprilTag.",
+          "lesson_for_unistar": "Separate loco and manipulation policies with an explicit switch is the standard pattern, which matches the user's per-mode preference. But this work deliberately avoided walking while a leg was occupied, and its actor uses angular velocity.",
+          "verified": true
+        },
+        {
+          "title": "LocoMan: Advancing Versatile Quadrupedal Dexterity with Lightweight Loco-Manipulators",
+          "authors_year_venue": "Lin C., Liu X., Yang Y., Niu Y., Yu W., Zhang T., Tan J., Boots B., Zhao D.; arXiv 2403.18197 (v2 Oct 2024); venue not confirmed by me",
+          "url": "https://arxiv.org/abs/2403.18197",
+          "what_shown": "Go1 with two 3-DoF Dynamixel arms mounted on the front calves (147 g each). Single-arm manipulation, bimanual manipulation while standing upright on the rear legs, and carrying a flashlight while trotting at 0.15 m/s with orientation tracking.",
+          "support_legs_while_moving": "4 while carrying (the gripper sits on the calf, so the leg still walks). 2 rear legs during bimanual work, without walking.",
+          "stability": "Model-based; walking with the object is a 4-leg trot.",
+          "payload": "Flashlight (mass not reported); arms add under 2.5% weight.",
+          "control": "Model-based whole-body impulse control plus a QP for ground forces plus joint PD at 400 Hz; a state machine switches modes. Teleoperated.",
+          "lesson_for_unistar": "Holding an object without giving up a support leg needs the gripping surface to sit on a part of the leg that still reaches the ground. For unistar that would mean pinching near the hip or thigh while the shins still touch down, or putting the object on the body.",
+          "verified": true
+        },
+        {
+          "title": "A Novel Design and Evaluation of a Dactylus-Equipped Quadruped Robot for Mobile Manipulation",
+          "authors_year_venue": "Tsvetkov Y., Ramamoorthy S. (Univ. Edinburgh); IROS 2022 pp. 1633-1638; arXiv 2207.08765",
+          "url": "https://arxiv.org/abs/2207.08765",
+          "what_shown": "Small 1481.6 g quadruped (253 x 118 x 56 mm; leg segments 100 + 100 mm) with a claw (dactylus) built into the legs. Single-leg pick-and-orient of a 100 g screwdriver, picking up rubber ducks and placing them on its own back, and two-leg manipulation of wire cutters while sitting on the hind tibiae.",
+          "support_legs_while_moving": "3 legs, static, for single-leg manipulation. Two-leg manipulation only while sitting, with no walking.",
+          "stability": "Static.",
+          "payload": "100 g (~7% of robot weight).",
+          "control": "Open-loop jerk-limited joint trajectories, teleoperated. goBILDA servos of ~25 kg-cm (~2.45 N.m, about 4.7x XL330 at 5 V); FSR force sensors in the feet.",
+          "lesson_for_unistar": "At nearly the same mass and with about 5x stronger servos, the authors still kept two-leg holding static and moved objects by loading them onto the back. That is evidence that 'pick, put on body, walk with all legs' is the robust route at this scale.",
+          "verified": true
+        },
+        {
+          "title": "Bipedalism for Quadrupedal Robots: Versatile Loco-Manipulation through Risk-Adaptive Reinforcement Learning",
+          "authors_year_venue": "Zhang Y., Corcodel R., Zhao D.; arXiv 2507.20382 (2025; MERL lists it for IEEE-RAS Humanoids 2025, not checked)",
+          "url": "https://arxiv.org/abs/2507.20382",
+          "what_shown": "Unitree Go2 walks dynamically on its hind legs, freeing the front legs for cart pushing, obstacle probing and 'payload carrying'.",
+          "support_legs_while_moving": "2 (hind legs).",
+          "stability": "Dynamic, with a reward tying CoM position to the support feet.",
+          "payload": "Mentioned, but mass and placement not reported in the text (unverified).",
+          "control": "Risk-adaptive distributional PPO, 50 Hz, PD Kp=25, Kd=0.6. Actor gets joint positions and velocities, projected gravity, command and last action, with no angular velocity; critic is privileged.",
+          "lesson_for_unistar": "Shows a dynamic 2-support gait learned without angular velocity in the actor, consistent with unistar's biped-mode rules. It depends on large torque headroom, which unistar lacks.",
+          "verified": true
+        },
+        {
+          "title": "Generating gaits for simultaneous locomotion and manipulation",
+          "authors_year_venue": "Whitman J., Su S., Coros S., Ansari A., Choset H. (CMU); IROS 2017 pp. 2723-2729, DOI 10.1109/IROS.2017.8206099",
+          "url": "https://publications.ri.cmu.edu/storage/publications/2026/09/iros2017-gaits.pdf",
+          "what_shown": "A modular hexapod (20 series-elastic modules) and a 12-legged robot reassign limbs online. The hexapod walks on 4 legs while the 2 front legs carry an object, or the 2 middle legs carry a long box under the body. Five-leg gaits and transitions are optimised, at about 5-6 cm/s in simulation.",
+          "support_legs_while_moving": "At least 4 walking legs; the method requires at least 3 legs on the ground at every time step and at least one per side.",
+          "stability": "Quasi-static: trajectory optimisation keeps the centre of pressure inside the support polygon. 'Failed when ... two limbs on the left side of the hexapod were made nonlocomotive.'",
+          "payload": "Not reported.",
+          "control": "Integer program for footfall patterns plus trajectory optimisation; gripping limbs teleoperated by gamepad.",
+          "lesson_for_unistar": "The established statically balanced recipe needs at least 4 walking legs. With 2 of 5 legs gripping, unistar has 3, so every swing leaves 2 contacts and no slow, statically balanced gait exists. Two adjacent gripping legs is the analogue of the failing same-side case. My geometry check shows the CoM 47 mm outside the remaining triangle at WALK_POSE.",
+          "verified": true
+        },
+        {
+          "title": "A brittle star-like robot capable of immediately adapting to unexpected physical damage (PENTABOT II); follow-up PENTABOT III",
+          "authors_year_venue": "Kano T., Sato E., Ono T., Aonuma H., Matsuzaka Y., Ishiguro A.; R. Soc. Open Sci. 4:171200 (2017), DOI 10.1098/rsos.171200; Kano et al., Front. Neurorobot. 13:104 (2019)",
+          "url": "https://doi.org/10.1098/rsos.171200",
+          "what_shown": "PENTABOT II: 5 arms with 2 joints each (yaw, pitch), Futaba RS-303MR servos, disc 0.18 m, arms 0.18 m, 1.06 kg. A decentralised rule (an arm keeps pushing only if the ground force helps) keeps it moving after arms are removed; speed 'does not decrease significantly' except when only one useful arm remains. PENTABOT III: 3.2 kg, 7 joints per arm, contact/force sensors.",
+          "support_legs_while_moving": "5 down to 1-2 arms. With 3 arms left it still moves.",
+          "stability": "A crawl ('rowing'). The disc is not lifted on straight legs. That the disc rests or slides on the ground is my inference, not stated.",
+          "payload": "None.",
+          "control": "Decentralised local rules using reaction-force feedback; position-controlled servos.",
+          "lesson_for_unistar": "A five-armed star robot of the same mass keeps moving on three arms, but by crawling with body support and contact feedback, not statically balanced stepping. A belly-crawl carry mode is plausible for unistar. Present PWM could stand in for contact or force sensing (assumption).",
+          "verified": true
+        },
+        {
+          "title": "Technical Report on: Tripedal Dynamic Gaits for a Quadruped Robot",
+          "authors_year_venue": "Stewart-Height A., Koditschek D. E. (UPenn GRASP); arXiv 2303.02280 (2023)",
+          "url": "https://arxiv.org/abs/2303.02280",
+          "what_shown": "Ghost Robotics Minitaur with one leg retracted: re-poses so the CoM falls inside the 3-foot triangle, then hops on all three legs together (vertical and fore-aft pronking).",
+          "support_legs_while_moving": "3, all landing and lifting off together (hopping).",
+          "stability": "Dynamic. The authors note a slow gait on a statically unstable three-legged quadruped causes 'repeated ground shocks', and pronking is the easiest to stabilise.",
+          "payload": "None.",
+          "control": "Model-based: each leg acts as an actively damped spring-mass hopper. Motors 'tend to overheat during high energy gaits'.",
+          "lesson_for_unistar": "On three legs the easiest gait to stabilise is hopping, which is the most energy- and heat-intensive choice for 0.52 N.m XL330s.",
+          "verified": true
+        },
+        {
+          "title": "Multi-Task Learning of Active Fault-Tolerant Controller for Leg Failures in Quadruped robots",
+          "authors_year_venue": "Hou T., Tu J., Gao X., Dong Z., Zhai P., Zhang L.; arXiv 2402.08996 (2024)",
+          "url": "https://arxiv.org/abs/2402.08996",
+          "what_shown": "RL policies for healthy, power-loss and locked-joint cases on the SOLO8 quadruped, tested sim-to-real. With two joints electrically failed, the policy learned 'three-legged jumping'.",
+          "support_legs_while_moving": "3, with jumping.",
+          "stability": "Dynamic.",
+          "payload": "None.",
+          "control": "Multi-task RL.",
+          "lesson_for_unistar": "A second independent case where RL on three legs converges to jumping.",
+          "verified": true
+        },
+        {
+          "title": "RMA: Rapid Motor Adaptation for Legged Robots",
+          "authors_year_venue": "Kumar A., Fu Z., Pathak D., Malik J.; RSS 2021; arXiv 2107.04034",
+          "url": "https://arxiv.org/abs/2107.04034",
+          "what_shown": "An A1 quadruped (~12 kg) trained with payload randomised over [0,6] kg plus CoM, friction and motor-strength randomisation. An adaptation module infers these from state-action history. Carried up to 12 kg (100% of body weight) on its back; without adaptation it stops moving above ~8 kg.",
+          "support_legs_while_moving": "4.",
+          "stability": "Dynamic walk.",
+          "payload": "Up to 12 kg on the body.",
+          "control": "PPO policy plus an estimator trained in simulation.",
+          "lesson_for_unistar": "Estimating payload from joint history fits the user's 'real sensors plus estimator' rule and handles unknown object mass. Every success relied on large torque headroom; for unistar the limit is servo torque and heat, not the learning method.",
+          "verified": true
+        },
+        {
+          "title": "Legged Robots for Object Manipulation: A Review",
+          "authors_year_venue": "Gong Y., Sun G., Nair A., Bidwai A., CS R., Grezmak J., Sartoretti G., Daltorio K. A.; arXiv 2303.16865 (2023)",
+          "url": "https://arxiv.org/abs/2303.16865",
+          "what_shown": "Survey. Relevant points: 'as more legs are involved in manipulation, fewer are available for locomotion ... a unique challenge to walking while grasping'. Hexapods carrying with 2 legs walk on 4. Lifting with radially opposite legs improves stability (Takahashi 2000). LAURON V stores the object on its back so its legs can walk. Gait or balance strategies include mass estimation (Deng 2018) and pitch correction or dropping the item (Booysen & Reiner 2015).",
+          "support_legs_while_moving": "Typically 4 or more in the cited hexapod work.",
+          "stability": "Mostly quasi-static.",
+          "payload": "Varies.",
+          "control": "Varies (mostly model-based or teleoperated).",
+          "lesson_for_unistar": "Confirms the pattern: walking while gripping with two limbs has been done with 4 or more walking legs, or by storing the object on the body. I read only the relevant sections.",
+          "verified": true
+        },
+        {
+          "title": "LAURON V: A versatile six-legged walking robot with advanced maneuverability",
+          "authors_year_venue": "Roennau A., Heppner G., Nowicki M., Dillmann R. (FZI); IEEE/ASME AIM 2014",
+          "url": "https://ieeexplore.ieee.org/document/6878051",
+          "what_shown": "Hexapod with 4 joints per leg and a gripper on a front leg. Stands on its 4 hind legs to manipulate with the front legs, and stores grasped objects on its back to walk with all legs (per the review and abstract).",
+          "support_legs_while_moving": "6 (object stored on the back).",
+          "stability": "Statically stable hexapod walking.",
+          "payload": "Not verified.",
+          "control": "Not verified.",
+          "lesson_for_unistar": "An independent instance of 'grasp, store on body, walk with all legs'. Only the abstract and review were read.",
+          "verified": false
+        },
+        {
+          "title": "MELMANTIS-1/-2 hexapod with integrated limb mechanism",
+          "authors_year_venue": "Koyachi N., Arai T., Adachi H. et al.; ICAR 1997 (design), ICRA 2002 (control of walk and manipulation)",
+          "url": "https://dblp.org/rec/conf/icra/KoyachiAIHSMA02.html",
+          "what_shown": "A limb mechanism used as either leg or arm. To handle an object with the 2 front limbs, the other 4 legs re-form a side-by-side quadruple stance for a larger support polygon. Seven teleoperated modes.",
+          "support_legs_while_moving": "4 when 2 limbs manipulate.",
+          "stability": "Quasi-static.",
+          "payload": "Not verified.",
+          "control": "Teleoperated mode switching.",
+          "lesson_for_unistar": "When two limbs grip, the remaining legs are rearranged to widen the support polygon. For unistar that means using hip yaw to spread the three support legs; the geometry check shows yaw spreading turns the adjacent-pair case from -47 mm to +28 mm margin with no object. Abstract and review only.",
+          "verified": false
+        },
+        {
+          "title": "ASTERISK limb-mechanism robot; Development of multi-limb robot with omnidirectional manipulability and mobility",
+          "authors_year_venue": "Takubo, Arai, Inoue et al., J. Robotics & Mechatronics 2006; Takahashi Y., Arai T., Mae Y., Inoue K., Koyachi N., IROS 2000 pp. 2012-2017, DOI 10.1109/IROS.2000.895266",
+          "url": "https://doi.org/10.1109/IROS.2000.895266",
+          "what_shown": "Radially symmetric six-limbed robots (4 joints per limb) that walk on six or four limbs in any direction and use limbs as arms. Per the review, gripping with radially opposite legs greatly improved walking stability.",
+          "support_legs_while_moving": "4 to 6.",
+          "stability": "Quasi-static; stability margin evaluated in all walking directions.",
+          "payload": "Not verified.",
+          "control": "Not verified.",
+          "lesson_for_unistar": "With radial symmetry, which pair grips is a first-order stability choice. Unistar has no opposite pair; a non-adjacent pair (144 deg apart) is the analogue. My check: +47 mm margin at WALK_POSE versus -47 mm for an adjacent pair. Abstracts and review only.",
+          "verified": false
+        },
+        {
+          "title": "STriDER: Self-Excited Tripedal Dynamic Experimental Robot",
+          "authors_year_venue": "Heaston J., Hong D., Morazzani I., Ren P., Goldman G. (Virginia Tech RoMeLa); ICRA 2007; Heaston MS thesis 2006",
+          "url": "https://vtechworks.lib.vt.edu/items/6a42a42f-4aa5-4759-a273-0333098fa233",
+          "what_shown": "A three-legged walker. Two stance legs and the hip act as one stance plane; the CoM is pushed outside the stance legs, the body falls forward, and the swing leg catches it. Stable again only when all three feet are down.",
+          "support_legs_while_moving": "2 during each step.",
+          "stability": "Dynamic, a controlled fall. IEEE Spectrum (secondary) calls it 'more like an intermittent biped'.",
+          "payload": "None.",
+          "control": "'Self-excited' actuation, passive-dynamics inspired.",
+          "lesson_for_unistar": "The classic three-legged walker steps by controlled falling, which conflicts with holding an object steadily on weak servos. Only the thesis abstract was read; mass and hardware not verified.",
+          "verified": false
+        },
+        {
+          "title": "On the stability properties of quadruped creeping gaits",
+          "authors_year_venue": "McGhee R. B., Frank A. A.; Mathematical Biosciences 3:331-351 (1968)",
+          "url": "https://doi.org/10.1016/0025-5564(68)90090-4",
+          "what_shown": "Defines the static stability margin (distance from the CoM projection to the support-polygon edge) and analyses statically stable creeping gaits that move one foot at a time.",
+          "support_legs_while_moving": "At least 3 in stance, so at least 4 legs are needed.",
+          "stability": "Static.",
+          "payload": "n/a",
+          "control": "Analysis.",
+          "lesson_for_unistar": "The theoretical basis for 'three walking legs cannot step statically'. Read only via citing papers; the DOI was not checked by me.",
+          "verified": false
+        },
+        {
+          "title": "Martian Petit tripedal robot",
+          "authors_year_venue": "Masuda Y., Ishikawa M. (Osaka Univ.); J. Robotics & Mechatronics; CLAWAR 2017 (Ishikawa, Yasutani, Kuratani)",
+          "url": "https://spectrum.ieee.org/martian-inspired-tripod-walking-robot-generates-its-own-gaits",
+          "what_shown": "A three-legged robot with compliant 3-joint legs and a 'trilateral' gait from decentralised oscillators with ground-reaction-force feedback.",
+          "support_legs_while_moving": "Not stated.",
+          "stability": "Not stated.",
+          "payload": "None.",
+          "control": "Decentralised phase oscillators with force feedback.",
+          "lesson_for_unistar": "Three-leg locomotion can be organised with local force feedback, but static versus dynamic is unknown. IEEE Spectrum article only.",
+          "verified": false
+        },
+        {
+          "title": "Platonic Beasts: a new family of multilimbed robots",
+          "authors_year_venue": "Pai D. K., Barman R. A., Ralph S. K. (UBC); ICRA 1994 pp. 1019-1026; Autonomous Robots 1995",
+          "url": "https://dblp1.uni-trier.de/rec/conf/icra/PaiBR94.html",
+          "what_shown": "Spherically symmetric multi-limbed robots (prototype: 4 limbs with 3 joints each) whose limbs serve locomotion or manipulation, with rolling gaits.",
+          "support_legs_while_moving": "Not verified.",
+          "stability": "Not verified.",
+          "payload": "Not verified (the EPFL paper says limbs could locomote or transport an object).",
+          "control": "Embedded microcontrollers.",
+          "lesson_for_unistar": "Early precedent for symmetric robots whose limbs switch between walking and carrying. Bibliographic record only.",
+          "verified": false
+        },
+        {
+          "title": "Robots that can adapt like animals",
+          "authors_year_venue": "Cully A., Clune J., Tarapore D., Mouret J.-B.; Nature 521:503-507 (2015), DOI 10.1038/nature14422",
+          "url": "https://arxiv.org/abs/1407.3501",
+          "what_shown": "A hexapod recovers walking within about 2 minutes after damaged, broken or missing legs, using trial and error over a precomputed map of behaviours.",
+          "support_legs_while_moving": "4 or more of 6.",
+          "stability": "Not verified.",
+          "payload": "None.",
+          "control": "Intelligent trial and error with Bayesian optimisation over a behaviour map.",
+          "lesson_for_unistar": "Walking with fewer legs has been done with 4 or more remaining legs, not 3. Abstract only.",
+          "verified": false
+        }
+      ]
+    },
+    "design": {
+      "verdict": "결론: 두 다리로 물체를 공중에 든 채 나머지 세 다리로 발을 들어 걸어오는 것은 정적으로 불가능합니다(검증됨). 동적으로 하는 것은 위험이 큽니다. 세 다리로 서서 물체를 들고 있는 것은 됩니다. 조건을 붙이면 \"두 다리로 잡고 세 다리로 돌아오기\"가 됩니다. 잡은 물체를 주기적으로 바닥에 내려놓고, 그 위에 배를 얹은 상태에서 다리를 하나씩 옮기는 방식(seated rest-step)입니다.\n\n1) 서기는 됩니다.\n- 1&3(144° 떨어진 쌍)으로 배 밑에서 잡고 2·4·5로 서면 COM 여유는 7.48 / 7.25 cm입니다(물체 0 / 0.1 kg).\n- 정책 없이 자세만 유지하면 최대 관절 토크는 0.058 / 0.062 N·m입니다(검증 스크립트 <scratch>/carry/verify/v4_check_stance.py).\n\n2) 발을 들어 걷기는 안 됩니다.\n- 다리 5개 중 3개를 고르면 항상 이웃한 쌍이 하나 들어갑니다. 1&3으로 잡으면 4·5가 그 쌍입니다.\n- 그래서 그 반대쪽인 다리 2를 드는 순간 COM이 4·5 발 패드 영역 밖에 놓입니다. 발 위치를 자유롭게 바꿔도 +1.2–1.9 cm, 몸을 20° 기울여도 +0.0–0.4 cm 밖입니다(검증: <scratch>/carry/verify/v5_swing.py part B, <scratch>/carry/verify/v5b_tilt.py).\n- 다리 4·5는 몸을 다시 배치하면 정적으로 들 수 있습니다. 즉 한 주기에 한 걸음(다리 2)만 세 번째 받침이 있어야 합니다.\n\n3) 물체를 받침으로 쓰면 세 다리 모두 들 수 있습니다(제가 MuJoCo 3.11 XL330 dcmotor 모델로 정책 없이 확인했습니다).\n- 높이 7.0 cm, 지름 5.2 cm 원통을 1&3으로 잡고 바닥에 세웠습니다. 배가 원통 위에 얹혀 있어 물체가 바닥에 7.1 N을 전합니다(로봇 무게는 8.84 N).\n- 이 상태에서 다리 2 / 4 / 5를 각각 들었을 때:\n  - COM 여유: 0.48 / 2.57 / 2.50 cm\n  - 몸 기울기: 3.2 / 0.5 / 0.5°\n  - 발 들린 높이: 10–15 / 24–30 / 24–29 mm\n  - 최대 관절 토크: 0.086 N·m\n- 받침이 없으면 같은 동작에서 세 다리 모두 6–7° 기울며 발이 바로 다시 닿습니다.\n- 스크립트: <scratch>/carry/plan/p3_reststep_probe.py, <scratch>/carry/plan/p2_grasp_probe.py\n\n4) 이 방식이 통하는 물체는 한정됩니다.\n- 바닥이 평평하고 단단해야 합니다(로봇 무게 7–10 N을 받음).\n- 높이가 배 밑 공간과 비슷해야 합니다(약 6–7.5 cm).\n- 잡을 수 있는 폭은 약 3–10 cm입니다.\n- 무게는 0.1 kg 이하입니다. 시뮬에서 조임 0.07 N·m로 0.1 kg은 유지했고 0.2 kg은 빠졌습니다.\n- 속도는 약 0.5–1 cm/s입니다(추정).\n\n5) 그 밖의 물체(낮은 물체, 공, 부서지기 쉬운 물체)는 걸어서 가져오는 정적 방법이 없습니다. 다음 중 하나가 필요합니다.\n- 팔이 로봇 있는 곳으로 와서 다시 도킹하기\n- 배 밑에 수동 고정구를 달고(하드웨어) 5다리 보행으로 돌아오기\n- 3다리 동적 보행(연구 수준, 위험 높음)",
+      "physical_limits": "수치의 출처를 함께 적습니다. (검증) = 독립 검증과 일치, (내 확인) = 이번에 새로 계산, (추정) = 가정이 들어간 값입니다.\n\n[형상]\n- 엉덩이 반지름 0.074 m, 다리 각도 36+72k°, 다리 마디 0.037 / 0.044 / 0.072 m.\n- 질량: 전체 0.9011 kg, 다리 하나 0.0965 kg (검증).\n- WALK_POSE의 발 원 반지름 R 0.153 m. 2·4·5 삼각형은 몸 중심을 0.309R = 4.7 cm 여유로 품습니다 (검증).\n- B_side 비슷한 COM (−1.6, 6.1) mm를 넣어도 WALK 발 위치에서 4.5 cm 여유가 남습니다 (내 확인, python 인라인 계산).\n\n[세 다리 서기]\n- B_side 1&3 배 밑 잡기, 2·4·5로 서기 (수직력만 푼 정적 토크 0.12 N·m 제한):\n  - COM 여유: 7.48 cm (m=0), 7.25 cm (m=0.1)\n  - 마찰 LP 최소 토크: 0.046 / 0.054 N·m\n  - 정책 없이 MuJoCo 자세 유지: 0.058 / 0.062 N·m\n  - 근거: <scratch>/carry/verify/v4_check_stance.py (검증)\n- 손가락 끝과 바닥 사이 틈은 서보가 처진 뒤 약 1 mm뿐입니다 (검증).\n- 수직력만 푼 정적 토크는 하한이 아닙니다. 실제 최소는 그보다 2.2–2.6배 낮습니다 (검증).\n- 학습 정책은 정적 최소의 약 3–6배 토크를 씁니다. 보행 정책은 서 있을 때 0.18 N·m인데 정책 없이 자세만 유지하면 0.027–0.030 N·m입니다. 삼각대에 같은 비율을 적용하면 0.17–0.35 N·m로, RMS 경고선 0.25에 걸칠 수 있습니다 (추정, 검증 노트).\n\n[한 다리 들기]\n- 1&3으로 잡으면 다리 2를 드는 단계(4·5가 지지)에 정적 해가 없습니다.\n  - 발 위치를 자유롭게 하고 몸을 수평으로 두면 COM이 패드 영역 밖 +1.89 / +1.19 cm (m 0 / 0.1)\n  - 몸을 10° 기울이면 +0.79 / +1.60 cm, 20° 기울이면 +0.00 / +0.38 cm\n  - 근거: v5_swing.py part B, v5b_tilt.py (검증)\n- 다리 4·5를 드는 단계는 정적으로 됩니다.\n  - 일반 자세: COM이 1.9 cm 안쪽, LP 토크 0.31–0.46 N·m\n  - 기둥 다리 자세: 정적 토크 약 0, 몸 높이 0.118 m, 여유 0.5–0.9 cm\n  - 근거: v5c_bipod_mintau.py (검증)\n- CARRY 자세 그대로 받침 없이 다리 2·4·5를 들면 세 경우 모두 즉시 6–7° 기울고 발이 다시 닿습니다 (내 확인, <scratch>/carry/plan/p2_grasp_probe.py free_2/4/5).\n- 넘어지는 시간 40–175 ms, 한 걸음 87–175 ms (statics 결과, 독립 검증 안 됨).\n\n[물체를 받침으로 쓸 때] (내 확인, <scratch>/carry/plan/p3_reststep_probe.py)\n- 물체: 높이 7.0 cm, r 2.6 cm 원통. 윗면이 배에 닿고 바닥면 전체가 바닥에 닿음.\n- 다리 2 / 4 / 5를 들 때:\n  - 물체를 포함한 지지 영역 안 COM 여유: 0.48 / 2.57 / 2.50 cm (물체 없이 −5.5 .. −5.7 cm)\n  - 기울기: 3.2 / 0.5 / 0.5°\n  - 들린 발 최저 높이: 9.9 / 24.1 / 24.0 mm\n  - 최대 토크: 0.086 N·m (잡는 다리 yaw 조임), 지지 다리 약 0.025 N·m\n- 짧은 물체 밑을 좁은 받침(r 1.3 cm)으로만 받친 경우에는 다리 2를 들지 못했습니다. 8° 기울었고 pitch_2가 0.52 N·m에 묶였습니다 (p2 step_2).\n- B_side 자세에서는 물체 중심이 몸 중심에서 288° 방향(다리 4·5 사이)으로 약 1.5 cm 치우칩니다. 그래서 물체는 다리 4·5 단계에는 잘 받쳐 주지만, 다리 2 단계에는 바닥면이 넓을 때만 겨우 받쳐 줍니다.\n\n[잡기]\n- B_side 조임: 26.4 N/N·m. yaw 지렛대 37.9 mm, 물체 무게는 pitch가 약 86–90 mm 지렛대로 집니다.\n  - 조임 힘: 0.1 / 0.25 / 0.52 N·m에서 2.64 / 6.60 / 13.7 N\n  - 잡는 다리 pitch_1: 0.1 kg에서 0.097 N·m (μ 0.5, 조임 2배), μ 0.3이면 0.124\n  - 근거: v2_grasp.py, v6_grasp_torque.py (검증)\n- 보수적 최대 질량 (μ 0.3–0.8): 0.1 N·m에서 0.08–0.12 kg, 0.25 N·m에서 0.20–0.35 kg (statics 결과).\n- 실제 접촉 집기를 MuJoCo로 3 s 확인 (내 확인, p2):\n  - 접촉 yaw를 지나 목표를 0.10 rad 더 넣으면 실제 yaw 토크 0.072–0.073 N·m. 이것으로 0.1 kg을 μ 0.5와 0.8 모두에서 유지 (처짐 2.5–2.7 mm, 기울기 0.12°, 지지 다리 평균 |τ| ≤ 0.048 N·m).\n  - 실패: 0.065 rad로 0.1 kg, 0.10 rad로 0.2 kg (μ 0.5).\n  - 닫는 방향은 yaw_1 감소, yaw_3 증가입니다. 손가락이 yaw 축을 지나 몸 밑으로 접혀 있기 때문입니다 (p2b/p2c 디버그).\n  - 물체에 닿는 각도는 미리 계산한 각도와 0.05 rad 정도 다릅니다. 따라서 조임은 '실제로 감지한 접촉 각도 + Δθ'로 정해야 합니다.\n\n[서보·발열] (<scratch>/carry/plan/p1_numbers.py, robot.py와 servo_load.py 상수 사용)\n- P=1000 위치 모드에서 위치 오차 1 rad당 1.545 N·m이고, 0.348 rad에서 5 V로 포화합니다. 정지 상태 PWM은 1649 counts/N·m입니다.\n- 조임 0.10 N·m: 오차 0.065 rad, PWM 165, 구리 손실 0.25 W, 정상 상태 온도 상승 약 2 K.\n- 조임 0.25 N·m: 1.57 W, 약 12.6 K.\n- 온도 상승은 열저항 8 K/W를 쓴 값인데, 이 열저항은 런타임의 추정값입니다 (추정).\n- 물체 0.1 kg이면 잡는 다리 pitch 하나에 0.043 N·m (71 PWM)가 더해집니다. 쿨롱 마찰 0.019 N·m (31 PWM) 때문에 PWM으로 질량을 추정하면 오차가 약 ±0.04 kg입니다 (추정).\n- 속도: 한 주기 2–3 cm, 주기 2–4 s로 잡으면 0.5–1.5 cm/s이고 0.5 m에 33–100 s 걸립니다 (추정).",
+      "recommended_approach": "권장안: 물체 위에 걸터선 다음 배 밑에서 잡고(B_side, 144° 떨어진 쌍), 물체를 의자처럼 쓰는 seated rest-step 운반 정책을 RL로 학습합니다. 나머지 단계는 기존 정책과 스크립트를 씁니다.\n\n1) 쌍과 잡기\n- 쌍은 몸통 기준 1&3으로 고정합니다(다른 쌍도 72° 회전으로 재사용할 수 있음).\n- 물체 쪽에 붙은 배 밑 공간에 맞는 물체(폭 3–10 cm, 높이 약 6–7.5 cm, 바닥 평평)를 대상으로 합니다.\n- 접근: 5족 보행 정책이 body_height +0.02로 물체 위에 걸터섭니다. 이때 배 높이는 약 8.9 cm입니다.\n- 잡기 순서(스크립트, 관절 공간 키프레임):\n  1. 배가 물체 윗면 2–3 mm 위에 올 때까지 몸을 낮춥니다.\n  2. 다리 1&3을 들어 2·4·5 삼각대로 섭니다(여유 4.5 cm 이상).\n  3. 손가락을 벌린 채 몸 밑으로 접습니다.\n  4. 천천히 닫으면서 PWM으로 접촉을 감지합니다. 가벼운 물체는 바닥에서 밀려 두 손가락 사이 가운데로 옵니다.\n  5. 조임 Δθ(약 0.1 rad, 0.07–0.1 N·m)를 줍니다.\n  6. 앉습니다(배를 물체에 얹음).\n\n2) 운반 정책(RL)\n- 한 주기는 다음과 같습니다.\n  1. 앉아 있는 상태(물체 접지)에서 다리 2 → 4 → 5를 하나씩 옮깁니다.\n  2. 일어서서 물체를 5–10 mm 듭니다.\n  3. 삼각대(여유 약 7 cm)로 몸을 앞으로 옮깁니다.\n- 이 접촉 순서는 WTW식 접촉 스케줄 명령으로 줍니다. 발 궤적이나 사인 목표는 쓰지 않습니다.\n- 정책은 지지 다리 9관절만 움직입니다. 잡는 다리 6관절은 런타임이 '접촉 각도 + 조임' 목표로 붙잡아 둡니다.\n- 멈추라는 명령이면 앉은 상태로 기다립니다. 다리 부하가 가장 작은 상태입니다.\n\n3) 내려놓기와 도킹\n- 내려놓기: 스크립트로 앉기 → 손가락 벌리기 → 다리 1&3을 WALK 발 위치로 → HOLD.\n- 도킹: 팔 쪽이 맞춥니다. 로봇은 앉은 자세나 WALK_POSE로 가만히 있습니다.\n\n4) 외부 감지\n- 천장(또는 고정) 카메라와 AprilTag(뚜껑, 물체)로 위치를 잽니다.\n- 호스트 PC가 위치를 맞추고, Wi-Fi 소켓으로 10 Hz 명령을 보냅니다(새 NetworkOperator, keepalive 포함).\n\n이 방법을 고른 이유:\n- 공중에 든 채 걷는 것은 다리 2 단계 때문에 기하적으로 막혀 있습니다(검증).\n- 물체를 받침으로 쓰면 시뮬에서 세 다리 모두 정적으로 들립니다(내 확인).\n- 매 순간 정적으로 안정한 상태를 지나므로 학습 정책이 도약하는 해로 빠질 위험이 줄고, 토크도 낮습니다(관절 0.09 N·m 이하).\n- 선행 연구(EPFL detachable hand, PENTABOT)도 몸이나 물체를 받침으로 쓰는 crawl로 돌아왔습니다.\n\n대상 밖의 물체에 대한 대체 경로(사용자 결정):\n- (a) 팔이 로봇 쪽으로 와서 다시 도킹: 하드웨어 변경 없이 바로 됩니다.\n- (b) 배 밑 수동 고정구(스프링 클립, 마찰 패드, 자석 등)에 물체를 끼워 넣고 5다리 보행 정책으로 돌아오기: 보행 정책을 짐 무게 DR로 다시 학습해야 합니다. 가장 튼튼하고 빠릅니다.\n- (c) 3다리 동적 보행 RL: 연구 과제입니다. 선행 연구에서는 hopping으로 수렴했고 XL330 발열과 맞지 않습니다.\n\nMVP는 걸어서 돌아오는 운반 없이 갑니다.\n- 실기: 걸어가기 → 잡기 → 앉아서 들고 있기 → 팔이 와서 회수.\n- 그와 별도로 시뮬에서 운반 정책을 학습합니다.",
+      "stages": [
+        {
+          "name": "0. 시뮬 타당성 확인 (RL 없음, 배포용 아님)",
+          "goal": "대상 물체 범위에서 잡기 자세, 앉기·삼각대 상태, 한 다리 들기 단계마다 정적 여유가 있고 충돌 없는 키프레임 경로가 있는지 확인하고, 가능한 물체 범위를 정한다",
+          "work": "(1) statics/verify의 SLSQP 코드를 키프레임 최적화로 넓힌다. 입력은 물체 폭 w와 높이 H, 출력은 q_contact(w, H), 앉은 자세, 삼각대 자세, 단계별(다리 2·4·5) 재배치 자세다. 조건은 COM 여유 다리 2 ≥ 1 cm, 4·5 ≥ 2 cm, 지지 다리 정적 토크 ≤ 0.15, 손가락 최저 패드 ≥ 3 mm다. (2) WALK → 걸터서기 → 1&3 들기 → 손가락 벌려 접기 → 닫기 → 조임 → 앉기로 가는 충돌 없는 관절 공간 경로를 찾는다(물체 포함 충돌 검사). (3) p2/p3 probe를 넓혀 한 주기 전체(앉기, 다리 2·4·5, 일어서기, 몸 옮기기)를 시뮬 전용 스크립트로 돌린다. 측정은 기울기, 토크, 미끄러짐이다. (4) 잡기 허용 오차를 훑는다(물체 오프셋 ±2 cm, yaw ±20°, 질량 0.02–0.2 kg, μ 0.4–1.0). 결과는 <scratch>/carry/plan/ 에 둔다.",
+          "success_criteria": "대상 물체 하나 이상(예: H 7 cm, 지름 5 cm 원통이나 상자)에서 모든 단계가 기울기 < 5°, 관절 평균 |τ| < 0.15 N·m, 조임 ≤ 0.1 N·m로 0.1 kg(μ 0.5) 유지, 잡기 허용 오차 ≥ ±1 cm / ±10°를 만족한다. 만족하지 못하는 물체 종류는 대체 경로(팔 회수 또는 하드웨어)로 보낸다."
+        },
+        {
+          "name": "1. 실기 MVP: 제자리 잡기와 들고 있기 (새 RL 없음)",
+          "goal": "실물 손가락의 마찰, 조임, PWM 접촉 감지, 미끄러짐 감지, 발열을 확인한다",
+          "work": "사람이 물체를 로봇 밑에 놓거나 보행 정책으로 걸터선다(조종기). 런타임에 GRASP 상태(키프레임 + 접촉 감지 + 조임)와 RELEASE 상태를 넣는다. 들고 있기는 앉은 상태와 삼각대 상태 둘 다 해 본다. 손가락 X팔 끝에 고무 패드를 붙인 경우와 붙이지 않은 경우를 비교한다. 일부러 당겨 미끄러짐 감지를 시험한다. 60–180 s 유지하면서 온도와 10 s RMS를 기록한다.",
+          "success_criteria": "시험 물체 잡기 10/10, 60 s 유지 중 관절 10 s RMS < 0.15 N·m, 잡는 관절 온도 < 50 °C, 미끄러짐·놓침 감지가 당김 시험 5/5에서 0.2 s 안에 반응, 빈손 잡기를 100% 감지"
+        },
+        {
+          "name": "2. 시뮬 운반 정책 학습 (Unistar-Carry-Flat)",
+          "goal": "seated rest-step 운반 정책(지지 다리 9관절)을 학습한다",
+          "work": "2a: 물체를 soft weld 2개(shin_1, shin_3)로 붙이고, 미끄러짐 대리 지표(필요 마찰 / 가능 마찰)를 쓴다. 고정 물체 1종, 질량·μ·COM은 DR. 2b: weld 없이 실제 접촉 집기로 이어 학습한다. 크기 3종, 접촉 자세는 LUT. 커리큘럼은 앉기·일어서기 → 제자리 걸음 → 0.007 → 0.015 m/s → 외란 순서. 스크립트 잡기 끝 상태를 리셋에 섞는다. deploy/sim2sim에 물체 장면과 'fetch' 평가를 추가한다.",
+          "success_criteria": "sim2sim(MuJoCo 3.11, 지연 30 ms 운영점, 실제 접촉 물체)에서 64회 중 0.5 m 운반 성공 ≥ 95%, 평균 속도 ≥ 0.5 cm/s, 공중 상(지지 접촉 < 3) 0회, 모든 관절 10 s RMS < 0.2 N·m, 자르기 전 모터 토크 0.52 초과 스텝 < 0.5%, 관절 속도 10.8 rad/s 초과 0회, 물체 놓침 < 2%"
+        },
+        {
+          "name": "3. 실기 운반 (조종기 명령)",
+          "goal": "실기에서 운반 정책을 시험한다(천천히 직진, 옆으로, 제자리 회전)",
+          "work": "export_policies.py에 운반 사양 내보내기를 추가한다. 런타임에 CARRY 상태와 9차원 행동 매핑을 넣는다. 탁자 위에서 0.3 m, 줄로 넘어짐을 막은 상태로 시작한다. PWM, 온도, 기울기, 미끄러짐을 기록한다.",
+          "success_criteria": "0.3 m 운반 5/5, 넘어짐 0, 놓침 0, 10 s RMS 경고 0, 온도 < 55 °C"
+        },
+        {
+          "name": "4. 외부 감지·접근·전체 왕복 (팔 분리·도킹 빼고)",
+          "goal": "걸어가기 → 정렬 → 잡기 → 운반 → 내려놓기를 자동으로 한다",
+          "work": "천장 카메라와 AprilTag(뚜껑 + 물체), 호스트 계획기(deploy/tools/host_planner.py), 런타임 NetworkOperator(10 Hz, keepalive)를 만든다. 물체 위치는 가려지기 전에 잰 값을 기억해 두고, 마지막 정렬은 로봇 태그만 쓴다. 정렬 허용 오차는 0단계에서 잰 값을 쓴다.",
+          "success_criteria": "0.5 m 떨어진 물체 왕복 8/10 이상, 정렬 오차 ≤ 1 cm / 10°, 실패하면 다시 잡는 절차가 작동"
+        },
+        {
+          "name": "5. 팔 분리와 다시 도킹",
+          "goal": "사용자 시나리오 전체를 한다",
+          "work": "도킹 하드웨어를 만든다(정렬 원뿔·핀 + 잠금: 자석 또는 볼트. dock_link는 지금 좌표계일 뿐이다). 분리는 팔이 WALK_POSE의 로봇을 바닥에 내리고, 하중 전달(로봇 pitch PWM 또는 팔 F/T)을 확인한 뒤 잠금을 풀고 팔을 물린다. 도킹은 팔이 뚜껑 태그로 시각 서보 → 순응 하강 → 잠금 순서로 한다. 로봇은 앉은 자세로 물체를 잡고 기다린다. 도킹 뒤 그리퍼 모드에서 다리 2·4·5도 닫는다.",
+          "success_criteria": "분리 → 왕복 → 도킹 전체 성공 5/5, 도킹 중 물체 놓침 0"
+        },
+        {
+          "name": "6. (선택) 확장",
+          "goal": "잡기 학습, 쌍 자동 선택, 더 무거운 물체, 다른 운반 방식",
+          "work": "Unistar-Grasp-Flat 학습(실제 접촉만 사용), 72° 회전 순열로 접근 방향에 맞는 쌍 고르기, 0.1 kg 넘는 물체(고무 패드와 조임 0.15 N·m에서 발열 확인), 배 밑 고정구 + 5족 보행 짐 DR 재학습, 3다리 동적 보행 연구",
+          "success_criteria": "항목별로 따로 정한다"
+        }
+      ],
+      "scenario_phases": [
+        {
+          "phase": "1. 도킹 상태 → 분리 준비",
+          "method": "스크립트 (런타임 HOLD 관절 보간)",
+          "notes": "팔이 그리퍼를 공중에 든 채로 다리를 그리퍼 자세에서 WALK_POSE로 보간한다(접촉이 없어 안전하다). 부드러운 시작(P 올리기 → 보간)은 기존 HoldTrajectory를 그대로 쓴다."
+        },
+        {
+          "phase": "2. 분리·착지",
+          "method": "스크립트 (팔 쪽 주도 + 로봇 HOLD)",
+          "notes": "팔이 로봇을 바닥까지 내린다. 다섯 다리 pitch의 PWM 추정 부하가 합쳐 약 8 N 몫으로 오르거나 팔 F/T로 하중 전달을 확인하면 잠금을 푼다. 팔이 물러난 뒤 호스트가 walk 목표를 보낸다. 잠금 기구, 전원과 통신 연결 방식은 하드웨어 결정 사항이다."
+        },
+        {
+          "phase": "3. 위치 파악",
+          "method": "외부 센서 (호스트 PC)",
+          "notes": "로봇에는 카메라가 없다. 천장이나 고정 카메라(1080p USB, 설치 높이 약 1 m)와 AprilTag(로봇 뚜껑, 물체 또는 물체 옆)로 로봇과 물체의 (x, y, yaw)를 잰다. 정확도는 수 mm일 것으로 본다(추정). 팔 손목 카메라나 모션캡처로 대신할 수 있다. 로봇이 물체 위에 서면 물체가 가려지므로, 물체 위치는 그 전에 잰 값을 기억한다."
+        },
+        {
+          "phase": "4. 접근",
+          "method": "기존 5족 보행 정책 재사용 (Unistar-Walk-Rough)",
+          "notes": "호스트의 목표 위치 제어기가 twist 명령(먼 곳 ≤ 0.1 m/s, 가까운 곳 ≤ 0.03 m/s)을 Wi-Fi 소켓 10 Hz로 보낸다. 런타임 NetworkOperator는 0.5 s 동안 입력이 없으면 정지, 2 s면 rest로 간다. 마지막 걸터서기 구간은 body_height +0.02(배 약 8.9 cm)로 높인다. 보행 정책은 배 밑 장애물을 학습한 적이 없으므로 위험 항목이다."
+        },
+        {
+          "phase": "5. 정렬",
+          "method": "기존 보행 정책 저속 이동 + 호스트 판단",
+          "notes": "B_side 물체 위치(몸 중심에서 288° 방향 약 1.5 cm)에 맞춘다. 허용 오차는 0단계에서 잰다(목표 ±1 cm, ±10°). 정지 오차가 크면 짧게 밀기를 되풀이한다. 정지 뒤 walk_idle_rest_s 규칙에 따라 HOLD(WALK_POSE)로 간다."
+        },
+        {
+          "phase": "6. 잡기",
+          "method": "스크립트 키프레임 (HOLD식 관절 보간) + PWM 접촉 감지. RL은 선택 사항",
+          "notes": "순서: (1) 배가 물체 윗면 2–3 mm 위에 오도록 몸을 낮춘다(FK 높이 + 물체 높이). (2) 다리 1&3을 들어 2·4·5 삼각대로 선다(여유 4.5 cm 이상). (3) 손가락을 벌린 채(yaw_1 +0.15, yaw_3 −0.15) pitch 2.0, knee 0.8로 접는다. (4) 0.3 rad/s로 닫으면서(yaw_1 감소, yaw_3 증가) 두 손가락의 접촉 각도 q_c를 따로 기록한다. (5) 조임 목표를 q_c ∓ 0.065–0.10 rad로 준다. (6) 앉는다(배를 물체에 얹음). (7) 몸을 5 mm 들어 무게를 확인한 뒤 다시 앉는다. 매 순간 정적으로 안정하다(삼각대 여유 4.5–7.5 cm)."
+        },
+        {
+          "phase": "7. 운반 (돌아오기)",
+          "method": "새 RL 정책 (Unistar-Carry-Flat, seated rest-step, 지지 다리 9관절)",
+          "notes": "한 주기: 앉기 → 다리 2·4·5를 차례로 → 일어서기 → 삼각대로 몸 옮기기. 접촉 스케줄 명령으로 준다. 잡는 다리 목표는 런타임이 고정한다. 호스트가 vx, vy, wz(작게)를 보낸다. 정지 명령이면 앉아서 기다린다. 미끄러짐이 감지되면 정지 → 앉기 → 다시 잡는다."
+        },
+        {
+          "phase": "8. 내려놓기 (도킹하지 않을 때)",
+          "method": "스크립트 키프레임",
+          "notes": "앉기(물체 접지) → 조임 풀기 → 손가락 벌리기 → 다리 1&3을 WALK 발 위치로 내리기 → HOLD(WALK_POSE) 순서다. 그다음 보행 정책으로 물러난다."
+        },
+        {
+          "phase": "9. 다시 도킹",
+          "method": "스크립트 (팔 쪽 시각 서보 + 순응 하강), 로봇은 HOLD",
+          "notes": "로봇은 앉은 자세(관절 부하 최소, 조임 약 0.07–0.1 N·m)로 물체를 잡은 채 기다린다. 팔이 뚜껑 태그로 맞춰 내려와 잠근다. 잠근 뒤 그리퍼 모드로 바꾸고 다리 2·4·5도 닫아 5손가락으로 잡은 다음 들어 올린다."
+        },
+        {
+          "phase": "예외 처리 (모든 단계)",
+          "method": "런타임 안전층 + 상태 기계",
+          "notes": "넘어짐, 관절 과속, 통신 끊김, 하드웨어 오류가 나면 SAFE(토크 끔)로 간다. 운반 중에는 즉시 끄지 않아도 되는 고장(온도 경고, RMS 경고, 미끄러짐)이면 먼저 앉은 뒤 토크를 끄는 soft-safe를 쓴다. 잡는 관절이 55 °C 이상이면 계획대로 내려놓고 쉰다."
+        }
+      ],
+      "carry_policy_design": "과제는 Unistar-Carry-Flat(평지)입니다. 잡기 쌍은 몸통 기준 다리 1&3, 지지 다리는 2·4·5로 고정합니다. 운반 정책은 따로 둡니다(모드별 정책 원칙).\n\n1) 물체 모델 (mjlab)\n2a (먼저):\n- 물체는 별도 free body로 만듭니다(원통이나 상자, 지름 4–6 cm, 높이 H).\n- 물체와 shin_1, shin_3의 접촉점을 soft weld 두 개로 잇습니다(solref 약 0.02 s). 물체 무게가 잡는 다리 pitch로 가는 하중 경로가 살아 있습니다.\n- 잡는 다리 목표는 weld 자세에 고정합니다. 그래야 weld와 서보가 서로 미는 내부 힘이 생기지 않습니다.\n- 마찰 한계는 대리 지표로 흉내 냅니다: 필요 접선력 |m(a_obj − g)|의 집기축 수직 성분 ÷ 가능 마찰 2μN (N = 조임 토크 / yaw 지렛대 0.038 m).\n- 대리 지표가 0.7을 넘으면 벌점, 1.0 초과가 0.1 s 이어지면 '놓침'으로 종료합니다.\n- 물체–바닥, 물체–배 접촉은 실제 접촉으로 둡니다. 앉기 단계의 하중 경로가 이것입니다.\n\n2b (이어 학습):\n- weld 없이 실제 접촉으로 집습니다. 물체 condim 4, priority 2로 물체 쪽 마찰을 쓰게 합니다.\n- 리셋 때 물체를 손가락 사이에 놓고, 잡는 다리 목표를 '접촉 yaw ∓ Δθ'로 줍니다. Δθ ~ U(0.06, 0.12) rad이고 실기와 같은 방식입니다.\n- 닫는 방향 부호는 yaw_1 감소, yaw_3 증가입니다(p2 디버그로 확인).\n- 내 probe에서 이 방식으로 0.1 kg을 유지했습니다(<scratch>/carry/plan/p2_grasp_probe.py).\n\n무작위화(DR):\n- 질량 U(0.02, 0.15) kg. 커리큘럼으로 0.02–0.05에서 시작합니다.\n- 물체 COM ±5 mm.\n- μ: 물체–패드 0.4–1.0, 물체–바닥 0.3–0.8.\n- 물체 접촉 강성(solref) ±50%.\n- 크기: 0단계 LUT의 이산 3종(폭 4/5.2/6 cm, 높이 = 앉은 배 높이 ±5 mm). 접촉 자세는 크기마다 다르므로 LUT에서 고릅니다. MJWarp의 월드별 geom_size 무작위화가 되는지 확인되면 연속값으로 바꿉니다.\n- 보행 과제의 나머지 DR(서보 게인·전원, 지연 2–6 스텝, 관절 마찰과 armature, encoder bias, 몸통 질량과 COM)은 그대로 씁니다.\n\n2) 행동 (CarryJointPositionAction, 새 클래스)\n- 정책 출력은 9차원입니다(다리 2·4·5의 yaw/pitch/knee). 목표 = CARRY_STANCE_POSE + 0.4·a를 JOINT_TARGET_CLIP으로 자릅니다.\n- 활성화나 리셋 직후에는 지금 관절각에서 출발해 0.3 s blend로 기준 자세로 옮겨 갑니다(ModeJointPositionAction과 같은 방식).\n- 잡는 다리 6관절은 env(학습)나 런타임(실기)이 접촉 자세 + 조임으로 씁니다. 정책은 건드리지 않습니다.\n- 기준 자세 (statics/s3_tripod.json B_side_13 'tau<= 0.12', m=0.1, h 0.0874):\n  - 다리 2 (−0.010, 0.317, 1.519)\n  - 다리 4 (−0.838, 0.316, 0.954)\n  - 다리 5 (0.837, 0.316, 0.956)\n  - 잡는 다리 (폭 5.3 cm): 다리 1 (0.80, 2.00, 0.80), 다리 3 (−0.80, 2.00, 0.80). 실제로는 감지한 q_contact를 씁니다.\n\n3) 명령\n- twist: vx, vy |v| ≤ 0.015–0.02 m/s, wz ≤ 0.15 rad/s, 정지 비율 25%.\n- carry 명령 [주파수 0.25–0.4 Hz, 앉는 높이 h_seat (잡을 때 FK로 잰 값, 실센서), 조임 수준 τ_sq(정규화)].\n- 접촉 스케줄 시계 (WTW clock과 같은 형식, sin/cos × 4채널 = 다리 2·4·5 + 물체 접지 = 8차원):\n\n| 위상 φ | 단계 | 물체 접지 |\n|---|---|---|\n| 0–0.12 | 앉기 | 1 |\n| 0.12–0.32 | 다리 2 스윙 | 1 |\n| 0.32–0.52 | 다리 4 스윙 | 1 |\n| 0.52–0.72 | 다리 5 스윙 | 1 |\n| 0.72–0.82 | 일어서기 | 0 |\n| 0.82–1.0 | 삼각대로 몸 옮기기 | 0 |\n\n- 경계는 kappa 0.04로 부드럽게 합니다. 정지 명령이면 시계가 멈추고 앉은 상태가 목표입니다.\n- 정하는 것은 접촉 상태뿐입니다. 발 궤적이나 사인 목표는 없습니다.\n- 다리 순서를 무작위로 바꾸는 것(2-4-5 / 4-2-5)은 선택 사항입니다.\n\n4) 관측\nactor (실센서 + 추정기만, 각속도 없음):\n- projected_gravity 3 (IMU, 지연 0–1 스텝, 잡음 ±0.03)\n- joint_pos 15 (biased, 잡음 ±0.01)\n- joint_vel 15 (지연 1–2 스텝, 잡음 ±0.3)\n- actions 9, prev_actions 9, twist 3, carry 명령 3, clock 8\n- 한 프레임 65차원 × 이력 30. EstimatorMLPModel을 그대로 씁니다.\n\nestimator_target (정답값, 정책 입력 아님):\n- 몸통 선속도 3, 발 마찰 1, 월드 yaw rate 1\n- 물체 질량 1, 물체–바닥 접촉 1, 지지 여유 1\n- 잡는 다리의 처짐과 관절 이력에서 추정합니다. 런타임 로그용 질량 추정에도 씁니다.\n\ncritic (특권 정보):\n- 위 전부\n- 각속도와 선속도(IMU 센서), 몸통 높이, 발 접촉과 힘\n- 몸통 기준 물체 위치·자세·속도, 물체–바닥 힘, 물체–배 힘, (2b) 손가락–물체 힘\n- COM 지지 여유, μ, 질량\n\n5) 보상 (mjlab은 weight × dt)\n과제:\n- 주기 평균 속도 추종: EMA 시정수 1 주기, std 0.01 m/s, 2.0\n- lin_vel_progress: min_cmd 0.003, 1.0\n- track_yaw_rate: std 0.1, 1.0\n\n접촉 스케줄:\n- gait_swing_force −2, gait_stance_velocity −2 (다리 2·4·5만, vel_scale 0.3)\n- object_contact_schedule +1.5 (물체–바닥 접촉이 desired와 같으면 1)\n- object_drag −2 (물체가 바닥에 닿은 채 수평 속도 > 5 mm/s, 끌기 금지)\n- swing_peak_clearance −2 (높이 1–1.5 cm, 기존 함수)\n- foot_impact −0.5 (착지 힘 > 1.5 × 정적 몫)\n\n정적 안정 (도약 방지):\n- support_margin +1.0: 특권 값. 지금 접촉점(발 패드 + 물체 바닥 원)의 볼록 껍질 안에서 COM 여유를 [−2, +2] cm로 잘라 정규화합니다.\n- min_support_contacts −5: 지지 접촉 < 3\n\n자세:\n- orientation_tracking_l2 −2 (수평 목표)\n- base_lin_vel_z −0.5, base_ang_vel_xy −0.05\n\n집기:\n- grasp_slip_proxy −2 (2a)\n- object_in_grasp −2 (2b: 손가락 기준 물체 이동 > 5 mm)\n- finger_ground −0.5 (잡는 다리 패드–바닥 접촉)\n\n서보 보호 (코드베이스 항목 그대로):\n- normalized_torque_l2 −0.5\n- torque_excess −2 (threshold 0.4)\n- motor_over_limit −20 (자르기 전 dcmotor 토크 0.52 초과)\n- protect_ramp 25 → 50 → 100%\n- joint_speed_excess −0.5 (8 rad/s부터)\n- joint_limits −1, action_rate −0.05, action_acc −0.02, joint_acc_l2_policy −1e-6, joint_vel −1e-4\n- self_collision −0.5, leg_ground −0.5 (잡는 다리 제외)\n- 새 항목 torque_rms_excess −5: 관절별 τ²의 지수이동평균(시정수 5 s), sqrt가 0.15 N·m를 넘는 만큼의 제곱. 실기 10 s RMS 경고 0.25와 연속 사용 지침 약 0.1 사이 값입니다. 검증 결과 학습 정책이 정적 최소의 3–6배 토크를 써서, 오래 들고 있는 과제에는 꼭 필요합니다.\n- 실패 종료 벌점 terminated_by −500: 2족 학습에서 쓴 방식입니다. 일부러 과속시켜 에피소드를 끝내는 것을 막습니다.\n\n6) 종료\n- time_out 20 s\n- base_ground (배–바닥 > 1 N)\n- 기울기 > 25°, upside_down\n- joint_overspeed 10.8 rad/s (OVERSPEED_SCHEDULE로 14 → 10.8)\n- object_lost (2a: 대리 지표 > 1.0이 0.1 s / 2b: 물체가 손가락 프레임에서 15 mm 이상)\n- 지지 접촉 < 2가 0.1 s (도약·넘어짐)\n\n7) 커리큘럼\n- carry_progress_curriculum: biped_progress_curriculum과 같은 구조입니다. 생존 비율과 접촉 스케줄 준수 > 0.7일 때만 올립니다.\n  - 단계 0: 앉기·일어서기\n  - 단계 1: 제자리 걸음 (twist 0, 시계 동작)\n  - 단계 2: |v| ≤ 0.007 m/s\n  - 단계 3: ≤ 0.015 m/s, wz ±0.15\n  - 단계 4: 외란 (힘 0.3–0.5 N, push 0.03 m/s)\n- object_mass_curriculum: 0.02–0.05 → 0.02–0.15 kg\n- 2a → 2b 전환, 크기 3종 추가\n- 리셋 상태: 앉은 상태 50%, 삼각대로 든 상태 30%, 스크립트 잡기 끝 상태 20% (rl/collect_grasp_handoff_states.py로 모은다)\n- 대칭 증강: PPOEstimatorMirror. 거울 축 108°–288°, 다리 1↔3, 4↔5, 2는 그대로.\n- PPO: unistar_ppo_runner_cfg(\"unistar_carry\", entropy_coef=0.003, mirror=True)\n\n8) 잡기를 학습으로 할 경우 (선택, 기본은 스크립트)\n- Unistar-Grasp-Flat을 만듭니다.\n- 시작 상태: WALK_POSE로 물체 위에 걸터선 상태 (물체 오프셋 ±1.5 cm, yaw ±15°)\n- 명령: grasp / release\n- 실제 접촉 물체만 씁니다(weld 금지).\n- 성공 종료 (stood_up 방식): 두 손가락 접촉, 물체 ≥ 5 mm 들림, COM 여유 ≥ 3 cm, 속도 작음이 0.3 s 유지되면 보너스\n- 벌점: 물체를 밀어냄 (> 1 cm), 조임 토크가 0.05–0.12 N·m 밖, 서보 보호 동일\n- 역순 커리큘럼: 거의 잡힌 상태에서 시작해 점점 멀리\n\n9) 파일 변경 요약: file_changes 칸에 따로 적었습니다.",
+      "file_changes": [
+        "unistar_rl/carry_geometry.py (새 파일): 잡기 쌍 상수(GRASP_LEGS=(1,3), STANCE_LEGS=(2,4,5)), CARRY_STANCE_POSE, 물체 크기별 접촉 자세 LUT(0단계 출력 unistar_rl/data/carry_postures.json에서 읽음), 닫는 방향 부호(yaw_1 −, yaw_3 +), 72° 회전 순열 함수",
+        "unistar_rl/mdp/carry.py (새 파일): CarryCommand(다리 3개 + 물체 접촉 스케줄, 8차원 clock, 정지 시 앉기), CarryJointPositionAction(+Cfg, 9차원 + 잡는 다리 고정 목표 + 조임 Δθ), 물체 entity spec_fn(원통·상자 free body, weld 켜고 끄기), reset_carry 이벤트(앉음/삼각대/스크립트 잡기 끝 상태), 물체 DR 이벤트(질량·COM·μ·크기 LUT), 보상(support_margin, object_contact_schedule, object_drag, min_support_contacts, grasp_slip_proxy, object_in_grasp, foot_impact, cycle_velocity_tracking), 종료(object_lost, min_contacts), 커리큘럼(carry_progress_curriculum, object_mass_curriculum), 특권 관측과 추정기 목표 함수",
+        "unistar_rl/mdp/gait.py: torque_rms_excess 추가 (관절별 τ² EMA, 모든 모드가 같이 쓸 수 있는 서보 보호 항). 기존 항목은 바꾸지 않음",
+        "unistar_rl/mdp/__init__.py: from .carry import * 추가",
+        "unistar_rl/carry_env_cfg.py (새 파일): unistar_walk_env_cfg(rough=False)를 바탕으로 장면에 물체 추가, 센서(object_floor·object_belly·finger_object 접촉 센서), 관측 그룹(actor 65 × 30, critic, estimator_target), 행동, 명령, 보상, 종료, 커리큘럼, play 설정",
+        "unistar_rl/__init__.py: Unistar-Carry-Flat 등록 (선택: Unistar-Grasp-Flat)",
+        "unistar_rl/symmetry.py: 운반용 거울 매핑 추가 (축 108°–288°, 1↔3, 4↔5, 2 고정, 관측과 행동 9차원 모두)",
+        "unistar_rl/robot.py: 바꾸지 않음 (물체·마찰 설정은 carry 모듈 안에서 처리). 고무 패드를 달면 그때 손가락 패드 마찰·condim용 별도 CollisionCfg를 carry 쪽에 둔다",
+        "rl/collect_grasp_handoff_states.py (새 파일): 시뮬에서 스크립트 잡기 키프레임을 돌려 끝 상태를 data/carry_handoff_states.pt로 저장",
+        "rl/eval_carry.py (새 파일): 성공률, 속도, 공중 상 횟수, 관절 10 s RMS, 자르기 전 토크 초과 스텝, 미끄러짐·놓침, 지지 여유 분포 평가",
+        "deploy/export_policies.py: carry 사양 내보내기 (관측 배치 65칸, action kind 'carry_joint_position' 9차원 + 잡는 다리 번호, 접촉 스케줄 사양, 명령 범위, 종료 조건, 추정기 출력 이름)",
+        "deploy/unistar_runtime/action.py: 관절별 scale 배열 지원 + carry_joint_position 종류 (9차원 정책 + 잡는 다리 고정 목표 입력)",
+        "deploy/unistar_runtime/commands.py: CarryClock (학습과 같은 스케줄·위상 진행 순서), carry 명령 범위 자르기",
+        "deploy/unistar_runtime/observation.py: 사양 json의 프레임 배치를 따라 carry 프레임 만들기 (지금 85칸 고정 가정이 있으면 일반화)",
+        "deploy/unistar_runtime/grasp.py (새 파일): GraspSequencer (키프레임과 단계별 조건: 낮추기, 1&3 들기, 접기, 닫기, 조임, 앉기, 무게 확인, 내려놓기) + GraspMonitor (PWM 접촉 감지, 빈손, 폭 확인, 질량 추정, 미끄러짐·놓침, 발열 예산)",
+        "deploy/unistar_runtime/transitions.py: 상태 GRASP / CARRY / SIT_HOLD / RELEASE / DOCK_WAIT 추가, 목표 grasp / carry / release / dock 추가, carry 넘어짐 판정 (기울기 > 25°), 운반 중 soft-safe (앉은 뒤 토크 끄기) 경로",
+        "deploy/unistar_runtime/loop.py: GraspMonitor를 매 루프 servo_load τ 추정과 함께 갱신, CARRY 상태에서 잡는 다리 목표를 행동 매핑에 넣기, 미끄러짐 이벤트를 상태 기계로 전달",
+        "deploy/unistar_runtime/teleop.py: NetworkOperator (TCP 또는 UDP JSON 줄, 10 Hz, keepalive 0.5 s → 정지, 2 s → rest, 상태 회신: 상태·잡기 결과·m̂·온도·RMS)",
+        "deploy/tools/host_planner.py (새 파일, 호스트 PC): 카메라 + AprilTag → 로봇·물체 위치 → 목표 위치 제어 → 명령, 임무 상태 기계 (접근, 정렬, 잡기 요청, 운반, 내려놓기 또는 도킹 대기)",
+        "deploy/config/runtime.yaml: grasp·carry 설정 (squeeze_rad, close_speed, contact_tau_nm, contact_hold_s, empty_close_margin, max_carry_s, temp_setdown_c 55, slip 문턱)",
+        "deploy/sim2sim/unistar_scene_carry.xml (새 파일) + backend.py 물체 지원 + evaluate.py 'fetch' 시나리오 (걷기 → 잡기 → 운반 → 내려놓기)",
+        "deploy/tests: GraspMonitor 합성 자료 시험 (접촉, 빈손, 미끄러짐, 발열), fetch sim2sim 판정",
+        "deploy/SPEC.md: carry 정책 사양, 잡기 절차, 안전 규칙 장 추가"
+      ],
+      "real_robot_grasp_safety": "근거 식은 런타임 servo_load.py와 같습니다: τ = Kt·(PWM/885·Vin − Ke·ω)/R. 정지 상태에서 1 N·m는 PWM 1649 counts이고, 위치 오차 1 rad당 1.545 N·m입니다 (<scratch>/carry/plan/p1_numbers.py).\n\n1) 접촉 감지 (닫기)\n- 잡는 yaw 목표를 0.3 rad/s로 천천히 움직입니다. 닫기 처음 0.2 s 동안 공중 이동 기준값을 잽니다(마찰 0.019 N·m ≈ 31 PWM).\n- 접촉은 손가락마다 따로 판정합니다: |τ_est − 기준| > 0.03 N·m (약 50 PWM)이고 |ω| < 0.05 rad/s가 60 ms 이어지면 접촉으로 보고 q_c를 기록합니다.\n- 한쪽만 먼저 닿으면 다른 쪽이 닿을 때까지 계속 닫습니다. 가벼운 물체는 밀려서 가운데로 옵니다.\n- 조임 목표는 q_c ∓ Δθ이고 Δθ = τ_sq / 1.545입니다.\n  - 기본값: τ_sq 0.10 N·m → 0.065 rad.\n  - 시뮬에서는 0.10 rad 목표로 실제 0.07 N·m가 나왔고 0.1 kg을 μ 0.5에서 유지했습니다. 따라서 조임은 PWM으로 잰 실제 토크를 기준으로 맞춥니다.\n- yaw ±1.24 범위 밖이 되는 조임은 거부합니다.\n\n2) 빈손, 엉뚱한 물체\n- 예상 접촉 각도보다 0.15 rad 더 닫았는데 접촉이 없으면 빈손입니다. 벌리고, 정렬부터 다시 합니다.\n- 접촉 순간 FK로 잰 손가락 간격이 예상 폭 ±5 mm 밖이면 '다른 물체'로 보고 중단합니다.\n\n3) 무게 확인\n- 몸을 5 mm 들어 물체를 띄웁니다. 잡는 다리 pitch 두 개의 τ_est 증가량 합은 m g L이고 L ≈ 0.088 m입니다. 0.1 kg이면 다리 하나당 0.043 N·m = 71 PWM입니다.\n- 쿨롱 마찰 때문에 오차가 ±0.04 kg 정도 있습니다(추정). 그래서 '들었다 / 안 들었다' 판정(m̂ > 0.03 kg)과 상한 초과 판정(m̂ > 0.15 kg이면 중단)에만 씁니다.\n- 정책 추정기의 질량 출력은 기록용으로 같이 남깁니다.\n\n4) 미끄러짐·놓침 (운반 중 매 루프). 들고 있는 단계에서 다음 중 하나라도 0.1–0.2 s 이어지면 미끄러짐입니다.\n- (a) 잡는 yaw가 q_c에서 닫히는 쪽으로 0.03 rad 넘게 움직임 (물체가 빠지거나 찌그러짐)\n- (b) 조임 τ_est가 설정의 50% 아래로 떨어짐 (접촉 상실)\n- (c) 일어선 단계인데 pitch 무게 성분이 m̂의 30% 아래로 떨어짐 (놓침)\n- (d) 앉기 단계인데 다리 부하가 예상보다 큼 (물체가 기울어 배를 받치지 못함)\n- 대응: 정지(twist 0) → 앉기 → 다시 잡기를 최대 2회 시도하고, 실패하면 내려놓은 뒤 호스트에 보고합니다.\n- 앉기 단계에서는 물체가 바닥에 닿아 무게 성분이 원래 줄어듭니다. 그래서 판정은 스케줄 위상에 맞춰 합니다(CarryClock 위상을 GraspMonitor에 넘김).\n\n5) 발열 (들고 있는 동안)\n- 조임 0.07–0.10 N·m는 구리 손실 0.12–0.25 W, 정상 상태 온도 상승 약 1–2 K입니다(열저항 8 K/W 추정값). 연속 사용 지침 약 0.1 N·m 안입니다.\n- 앉은 상태의 지지 다리는 0.025 N·m 정도입니다(p3).\n- 기존 감시(10 s 창 RMS > 0.25 경고, |τ| > 0.4가 2 s 경고, 멈춤 고장 |τ| > 0.45 또는 PWM ≥ 95%가 3 s, 60 °C 경고, 65 °C 고장) 위에 운반 규칙을 더합니다.\n  - 잡는 관절 10 s RMS > 0.15 N·m이거나 온도 ≥ 55 °C이면 계획대로 내려놓고 쉽니다.\n  - 한 번 운반은 최대 180 s로 하고 끝나면 내려놓습니다(조정 가능).\n  - 정지 명령이 1 s 넘게 이어지면 앉은 상태로 둡니다.\n- 1단계 실기 시험에서 hw_check.py thermal로 열 모델을 맞춥니다.\n\n6) 안전 상태\n- 즉시 토크를 꺼야 하는 경우는 기존 규칙 그대로입니다: 넘어짐(기울기 > 25°), 관절 과속, 통신 두 번 연속 실패, 하드웨어 오류, NaN, e-stop. 물체와 함께 1–2 cm 떨어질 수 있지만 0.9 kg이라 받아들일 만합니다.\n- 경고성 고장(온도·RMS·미끄러짐)은 soft-safe로 처리합니다: 0.3–0.5 s 동안 앉고 → 조임을 유지한 채 HOLD → 사람이 판단합니다.\n- 서보 Min/Max Position Limit은 학습 범위와 같게 두고, 조임 목표도 그 범위 안에 둡니다.\n- Present Current는 기록만 합니다(입력 쪽 전류라 판정에 쓰지 않는다는 기존 SPEC 규칙).\n- 접촉 패드: 지금 손가락이 물체에 닿는 곳은 X팔 끝 반지름 3 mm 점입니다. 실기에서는 고무 패드를 붙이고 1단계에서 μ를 잴 것을 권합니다(가정: μ 0.5 이상).",
+      "risks": [
+        "물체 종류가 한정됩니다. seated rest-step은 바닥이 평평하고 단단하며 배 밑 높이(약 6–7.5 cm)만 한 물체에서만 정적으로 성립합니다. 낮은 물체, 공, 부서지기 쉬운 물체는 걸어서 가져오는 정적 방법이 없습니다. 0단계에서 정확한 범위를 정해야 합니다.",
+        "다리 2 단계의 여유가 작습니다. 시뮬에서 몸을 다시 배치하지 않았을 때 0.48 cm, 기울기 3.2°였습니다. 배터리·배선의 COM 편차, 물체 강성, 서보 처짐(시뮬 2–3 mm)에 민감합니다. 정책이 COM을 1 cm 정도 옮겨야 하는데, 실기 여유는 확인하지 않았습니다.",
+        "물체가 로봇 무게 7–10 N을 받습니다. 물체가 무르거나 윗면이 평평하지 않으면 앉기 단계가 성립하지 않습니다.",
+        "잡기 접촉점이 X팔 끝 3 mm 점이라 실제 마찰과 미끄러짐을 알 수 없습니다. 물체가 돌아가거나 빠질 수 있습니다. 시뮬에서는 0.065 rad 조임으로 0.1 kg을 놓쳤고 0.10 rad로는 유지했습니다. 0.2 kg은 0.10 rad로도 놓쳤습니다.",
+        "학습 정책은 정적 최소의 3–6배 토크를 쓰는 경향이 있습니다(검증: 보행 0.18 대 0.027–0.030). 이 비율이 운반에도 적용되면 0.17–0.35 N·m로 RMS 경고 0.25에 걸칠 수 있습니다. 대책은 torque_rms_excess 벌점, 정지 시 앉기, 정지 단계는 스크립트 자세 유지입니다.",
+        "선행 연구(Pedipulate, SOLO8, Minitaur)처럼 RL이 3다리 도약이나 tip-and-catch로 빠질 수 있습니다. 대책은 지지 접촉 3개 이상 벌점과 종료, support_margin 보상, 착지 충격 벌점입니다.",
+        "삼각대 상태에서 손가락 끝과 바닥 틈이 처짐 뒤 약 1 mm입니다(검증). 손가락이 바닥에 끌리거나 걸릴 수 있습니다.",
+        "접근할 때 보행 정책이 배 밑 장애물을 학습한 적이 없습니다. 7 cm 물체 위로 걸어갈 때 배나 허벅지가 부딪힐 수 있습니다. body_height +0.02로 여유 약 1.9 cm이고, 필요하면 장애물을 넣어 보행 정책을 이어 학습해야 합니다.",
+        "정렬 정밀도: 잡기 허용 오차는 아직 재지 않았습니다(목표 ±1 cm). 보행 정책의 정지 오차도 모릅니다. 물체 위에 서면 천장 카메라에서 물체가 가려집니다.",
+        "시뮬과 실기 차이: MuJoCo 부드러운 접촉(물체 처짐 2.5 mm), 물체–바닥 마찰, Present PWM 해석(나눗셈 256, P=1000 미확인)이 실기와 다를 수 있습니다. PWM으로 추정한 질량 오차는 ±0.04 kg입니다(추정).",
+        "속도가 느립니다. 약 0.5–1 cm/s라서 0.5 m에 50–100 s 걸립니다(추정). 사용 목적에 맞는지 확인이 필요합니다.",
+        "도킹 기구가 아직 없습니다. dock_link는 좌표계일 뿐이고, 잠금·정렬·전원·통신 방식이 정해지지 않았습니다.",
+        "검증하지 않은 부분: 물체가 있을 때 WALK에서 잡기 자세로 가는 충돌 없는 경로, 삼각대로 몸을 옮기는 단계의 토크, 넘어지는 시간 40–175 ms (statics 값, 독립 검증 없음).",
+        "통신: Wi-Fi 지연과 끊김. keepalive로 정지와 rest를 처리하지만, 앉기 전에 끊기면 삼각대 상태로 서 있게 됩니다(정적으로는 안정함)."
+      ],
+      "user_decisions": [
+        "물체가 운반 중에 주기적으로 바닥에 닿고 로봇 무게를 받는 방식(seated rest-step)을 받아들일지 정해야 합니다. 물체가 끝까지 공중에 있어야 한다면, 걸어서 돌아오기는 정적으로 불가능하므로 팔 회수, 하드웨어 고정구, 동적 보행 연구 중 하나를 골라야 합니다.",
+        "대상 물체 범위(크기·높이·질량·재질)를 정해야 합니다. 기본 제안은 폭 3–10 cm, 높이 6–7.5 cm, 바닥 평평, 0.1 kg 이하입니다.",
+        "잡기, 내려놓기, 분리, 도킹을 스크립트 키프레임(지금 HOLD와 같은 관절 공간 보간, 발 궤적 아님)으로 해도 되는지 정해야 합니다. 아니면 이 단계들도 RL 정책(Unistar-Grasp-Flat)으로 학습해야 하는지입니다. '사인·발 목표 금지' 규칙이 보행 정책에만 해당하는지 확인이 필요합니다.",
+        "운반 정책에 WTW식 접촉 스케줄 시계(지금 walk·biped와 같은 방식, 물체 접지 채널 추가)를 쓸지, 시계 없이 지지 여유 보상만 쓸지 정해야 합니다. 시계를 쓰는 쪽을 권합니다. 도약으로 빠질 위험이 줄어듭니다.",
+        "외부 감지 수단(천장 카메라 + AprilTag / 팔 손목 카메라 / 모션캡처)과 명령 경로(Wi-Fi 소켓 NetworkOperator / SSH 표준입력)를 정해야 합니다.",
+        "하드웨어 변경 허용 범위를 정해야 합니다. 손가락 X팔 끝 고무 패드(강하게 권장), 배 밑 수동 고정구(허용하면 5다리 보행으로 돌아오는 더 튼튼하고 빠른 경로가 생김), 도킹 잠금 방식(자석, 전자석, 볼트)과 도킹 때 전원·통신 연결 방식입니다.",
+        "MVP 범위를 정해야 합니다. 1단계는 걸어가서 잡은 뒤 팔이 회수하는 것까지만 하고 운반 RL은 별도로 할지, 처음부터 걸어서 돌아오기를 목표로 할지입니다.",
+        "잡기 쌍을 몸통 기준 1&3으로 고정할지, 72° 회전 순열로 접근 방향에 맞는 쌍을 고를지 정해야 합니다. 후자는 런타임에서 관측과 행동을 순열로 바꾸고 중력 방향을 회전해야 합니다.",
+        "조임 토크와 운반 시간 예산을 정해야 합니다. 기본 제안은 조임 0.07–0.10 N·m, 한 번 최대 180 s, 잡는 관절 55 °C에서 내려놓기입니다."
+      ]
+    }
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Analyze"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Verify"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 3,
+      "title": "Design"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "statics",
+      "phaseIndex": 1,
+      "phaseTitle": "Analyze",
+      "agentId": "a11989fce3f09d27a",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795863815676,
+      "queuedAt": 1795863815672,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "모델: deploy/sim2sim/unistar_scene.xml (MuJoCo 3.11). 계산:…",
+      "promptPreview": "# Context\nRobot \"unistar\": a 5-legged star (5 legs at 72 deg spacing around a disk body, total mass 0.901 kg). It is used as a gripper on a robot arm\n(the legs are its fingers; body 'robot/dock_link' is the arm interface). The user now wants this scenario: the gripper detaches from the arm,\nwalks to an object by itself, grasps it, and walks back. The user's idea: hold the object with TWO legs (fin…",
+      "promptFramed": true,
+      "lastProgressAt": 1795867502261,
+      "tokens": 384213,
+      "toolCalls": 55,
+      "durationMs": 3686584,
+      "resultPreview": "{\"geometry\":\"모델: deploy/sim2sim/unistar_scene.xml (MuJoCo 3.11). 계산: statics/s1_geometry.py, 출력은 s1_geometry.out.\\n- 엉덩이 yaw 축은 반지름 0.074 m, z=0이고 각도는 다리 1..5가 36/108/180/252/324°이다. 길이는 yaw→pitch 축 0.037, 허벅지(pitch→knee) 0.044, 정강이(knee→발바닥 중심 site) 0.072 m. 다리를 곧게 폈을 때 수평 도달거리는 몸 중심에서 0.227 m.\\n- 다리 평면 안의 발 도달 범위(yaw 축 기준, clip 범위 안): 반경 방향 x −0.055..0.153 m, z ±0.116 m. 몸 중심에서 발 반경으로는 0.019..0.…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "prior-art",
+      "phaseIndex": 1,
+      "phaseTitle": "Analyze",
+      "agentId": "a40000b0be89c885d",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795863815677,
+      "queuedAt": 1795863815672,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "I found no published robot, at any scale, that walks on exa…",
+      "promptPreview": "# Context\nRobot \"unistar\": a 5-legged star (5 legs at 72 deg spacing around a disk body, total mass 0.901 kg). It is used as a gripper on a robot arm\n(the legs are its fingers; body 'robot/dock_link' is the arm interface). The user now wants this scenario: the gripper detaches from the arm,\nwalks to an object by itself, grasps it, and walks back. The user's idea: hold the object with TWO legs (fin…",
+      "promptFramed": true,
+      "lastProgressAt": 1795864855598,
+      "tokens": 236345,
+      "toolCalls": 101,
+      "durationMs": 1039918,
+      "resultPreview": "{\"summary\":\"I found no published robot, at any scale, that walks on exactly three legs while two limbs hold an object up in the air. The closest work is the EPFL detachable crawling hand (Gao, Yao, Junge, Hughes, Billard; Nature Communications 17:428). It was published 20 Jan 2026, not 2025. It does run the user's full scenario: detach from the arm, crawl to an object, grasp it, crawl back and re-…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "verify-statics",
+      "phaseIndex": 2,
+      "phaseTitle": "Verify",
+      "agentId": "a4be821aad1ad2612",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795867502267,
+      "queuedAt": 1795867502265,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "How I checked: own MuJoCo 3.11 code with no reuse of static…",
+      "promptPreview": "# Context\nRobot \"unistar\": a 5-legged star (5 legs at 72 deg spacing around a disk body, total mass 0.901 kg). It is used as a gripper on a robot arm\n(the legs are its fingers; body 'robot/dock_link' is the arm interface). The user now wants this scenario: the gripper detaches from the arm,\nwalks to an object by itself, grasps it, and walks back. The user's idea: hold the object with TWO legs (fin…",
+      "promptFramed": true,
+      "lastProgressAt": 1795868678074,
+      "tokens": 160053,
+      "toolCalls": 27,
+      "durationMs": 1175807,
+      "resultPreview": "{\"checks\":[{\"claim\":\"(1) Best tripod stance, B_side (legs 1&3 grasp, stand on 2,4,5), stance-joint static torque capped at 0.12 N.m: worst stance joint 0.120 N.m, margin 7.48 cm at m=0 and 7.25 cm at m=0.1. With no cap: 9.0 cm at 0.210 (m=0) and 9.1 cm at 0.236 (m=0.1).\",\"their_value\":\"m=0: 0.120 N.m, 7.48 cm; m=0.1: 0.120 N.m, 7.25 cm; no cap: 9.0 cm @0.210, 9.1 cm @0.236\",\"my_value\":\"My own SLSQ…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "design",
+      "phaseIndex": 3,
+      "phaseTitle": "Design",
+      "agentId": "a5a16239729c4833b",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795868678081,
+      "queuedAt": 1795868678077,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "결론: 두 다리로 물체를 공중에 든 채 나머지 세 다리로 발을 …",
+      "promptPreview": "# Context\nRobot \"unistar\": a 5-legged star (5 legs at 72 deg spacing around a disk body, total mass 0.901 kg). It is used as a gripper on a robot arm\n(the legs are its fingers; body 'robot/dock_link' is the arm interface). The user now wants this scenario: the gripper detaches from the arm,\nwalks to an object by itself, grasps it, and walks back. The user's idea: hold the object with TWO legs (fin…",
+      "promptFramed": true,
+      "lastProgressAt": 1795869924304,
+      "tokens": 310297,
+      "toolCalls": 35,
+      "durationMs": 1246222,
+      "resultPreview": "{\"verdict\":\"결론: 두 다리로 물체를 공중에 든 채 나머지 세 다리로 발을 들어 걸어오는 것은 정적으로 불가능합니다(검증됨). 동적으로 하는 것은 위험이 큽니다. 세 다리로 서서 물체를 들고 있는 것은 됩니다. 조건을 붙이면 \\\"두 다리로 잡고 세 다리로 돌아오기\\\"가 됩니다. 잡은 물체를 주기적으로 바닥에 내려놓고, 그 위에 배를 얹은 상태에서 다리를 하나씩 옮기는 방식(seated rest-step)입니다.\\n\\n1) 서기는 됩니다.\\n- 1&3(144° 떨어진 쌍)으로 배 밑에서 잡고 2·4·5로 서면 COM 여유는 7.48 / 7.25 cm입니다(물체 0 / 0.1 kg).\\n- 정책 없이 자세만 유지하면 최대 관절 토크는 0.058 / 0.062 N·m입니다(검증 스크립트 /tmp/clau…"
+    }
+  ],
+  "totalTokens": 1090908,
+  "totalToolCalls": 218
+}
